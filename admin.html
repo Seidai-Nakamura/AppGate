@@ -4,83 +4,182 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="古文単語帳">
-  <title>古文単語 編集・分析アプリ</title>
+  <title>古文単語 編集・分析帳</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-washi: #f7f3ea;
+      --card-bg: #fffdf9;
+      --border-kinari: #dfd6c3;
+      --ink: #26211d;
+      --ink-sub: #6b6156;
+      --shu: #c53d2f;
+      --ai: #284b7a;
+      --matcha: #3f6b4e;
+    }
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #0f1115; color: #f0f2f5; margin: 0; padding: 16px 16px 90px;
+      font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', serif;
+      background-color: var(--bg-washi);
+      background-image: radial-gradient(#e3dac8 0.8px, transparent 0.8px);
+      background-size: 18px 18px;
+      color: var(--ink);
+      margin: 0; padding: 18px 16px 96px;
+      overflow-x: hidden;
     }
-    h1 { font-size: 20px; margin: 8px 0 16px; text-align: center; color: #06c755; }
-    .card { background: #1c1f26; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-    .card h2 { font-size: 16px; margin: 0 0 12px; color: #fff; }
-    label { display: block; font-size: 12px; color: #9aa0a6; margin: 8px 0 4px; }
-    input, select, textarea {
-      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #323742;
-      background: #13151a; color: #fff; font-size: 15px; outline: none;
+    .kaisho {
+      font-family: 'Klee One', 'YuKyokasho', 'Hiragino Mincho ProN', serif;
+      font-weight: 600;
     }
-    input:focus, textarea:focus { border-color: #06c755; }
+    /* 和雲の装飾 */
+    .cloud-header {
+      position: relative; text-align: center; padding: 12px 0 18px; margin-bottom: 6px;
+    }
+    .cloud-svg {
+      position: absolute; pointer-events: none; opacity: 0.55;
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+    .cloud-left { top: -4px; left: -12px; width: 110px; }
+    .cloud-right { bottom: 2px; right: -10px; width: 100px; animation-delay: -6s; }
+    @keyframes drift {
+      from { transform: translateX(-6px); }
+      to { transform: translateX(8px); }
+    }
+    h1 {
+      position: relative; z-index: 1; font-size: 24px; margin: 0;
+      color: var(--ink); letter-spacing: 0.12em;
+    }
+    .subtitle {
+      position: relative; z-index: 1; font-size: 12px; color: var(--shu);
+      letter-spacing: 0.18em; margin-top: 4px;
+    }
+
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border-kinari);
+      border-radius: 16px; padding: 18px 16px; margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(65, 50, 30, 0.06);
+      position: relative;
+    }
+    .card h2 {
+      font-size: 16px; margin: 0 0 12px; color: var(--ai);
+      border-bottom: 1px dashed var(--border-kinari); padding-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    label { display: block; font-size: 12px; color: var(--ink-sub); margin: 10px 0 4px; font-weight: bold; }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid #cfc4ae; background: #fbf9f4;
+      color: var(--ink); font-size: 15px; outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus { border-color: var(--ai); background: #fff; }
     .row { display: flex; gap: 8px; }
     .row > div { flex: 1; }
-    button {
-      width: 100%; padding: 12px; border: none; border-radius: 8px;
-      background: #06c755; color: #fff; font-weight: bold; font-size: 15px;
-      margin-top: 12px; cursor: pointer;
-    }
-    button.secondary { background: #2c313c; color: #e0e0e0; font-size: 13px; padding: 9px; }
-    button.danger { background: #d9383a; font-size: 12px; padding: 6px 10px; width: auto; margin: 0; }
-    .hint { font-size: 11px; color: #8b929e; margin-top: 4px; line-height: 1.4; }
-    
-    /* 単語部屋リスト */
-    .word-item { background: #161920; border: 1px solid #2b303b; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
-    .word-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-    .word-title { font-weight: bold; font-size: 16px; }
-    .word-num { color: #06c755; margin-right: 6px; font-size: 14px; }
-    .word-meanings { font-size: 13px; color: #b0b7c3; margin-top: 4px; }
-    .room-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #2b303b; display: none; }
-    .room-body.open { display: block; }
-    .ex-box { background: #101217; padding: 10px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
-    .ex-trans { color: #8ad8a3; font-size: 13px; margin-top: 4px; }
-    .hl-phrase { background: rgba(6, 199, 85, 0.18); border-bottom: 1px dashed #06c755; padding: 1px 3px; border-radius: 3px; }
-    u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; color: #fff; font-weight: bold; }
 
-    /* 下部ナビゲーション */
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      background: var(--shu); color: #fff; font-weight: bold; font-size: 15px;
+      margin-top: 14px; cursor: pointer; font-family: inherit;
+      box-shadow: 0 3px 10px rgba(197, 61, 47, 0.22);
+    }
+    button.ai-btn { background: var(--ai); box-shadow: 0 3px 10px rgba(40, 75, 122, 0.2); }
+    button.secondary {
+      background: #efe9dc; color: var(--ink); font-size: 13px; padding: 10px;
+      box-shadow: none; border: 1px solid var(--border-kinari);
+    }
+    button.danger {
+      background: #f5e4e2; color: var(--shu); font-size: 12px;
+      padding: 8px 12px; width: auto; margin: 0; box-shadow: none;
+    }
+    .hint { font-size: 11.5px; color: var(--ink-sub); margin-top: 5px; line-height: 1.5; }
+
+    /* 単語部屋 */
+    .word-item {
+      background: #faf6ee; border: 1px solid var(--border-kinari);
+      border-radius: 12px; padding: 14px; margin-bottom: 10px;
+    }
+    .word-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .word-badge {
+      display: inline-block; background: var(--shu); color: #fff;
+      font-size: 11px; padding: 2px 7px; border-radius: 6px; margin-right: 8px; vertical-align: middle;
+    }
+    .word-title { font-size: 22px; color: var(--ink); vertical-align: middle; }
+    .word-auto-meanings { font-size: 13px; color: var(--ai); margin-top: 6px; font-weight: bold; }
+    .room-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-kinari); display: none; }
+    .room-body.open { display: block; }
+
+    .ex-box {
+      background: #fff; border: 1px solid #e5decb;
+      padding: 11px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 15px;
+    }
+    .ex-kobun { font-size: 17px; margin-bottom: 4px; }
+    .ex-trans { color: var(--ink-sub); font-size: 13px; }
+    .ex-tag {
+      display: inline-block; background: #eef3f8; color: var(--ai);
+      font-size: 12px; padding: 2px 8px; border-radius: 6px; margin-top: 5px; font-weight: bold;
+    }
+    .hl-phrase {
+      background: rgba(40, 75, 122, 0.12);
+      border-bottom: 1.5px dashed var(--ai);
+      padding: 1px 4px; border-radius: 4px;
+    }
+    .trans-target { color: var(--shu); font-weight: bold; }
+    u { text-decoration: underline; text-decoration-color: var(--shu); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: bold; }
+
+    /* 下部タブバー */
     .tab-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #181b22;
-      border-top: 1px solid #2d323e; display: flex; padding: 8px 0 20px; z-index: 100;
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255, 253, 249, 0.96); backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border-kinari); display: flex; padding: 8px 0 22px; z-index: 100;
     }
     .tab-btn {
-      flex: 1; background: none; margin: 0; padding: 6px; font-size: 12px;
-      color: #8b929e; border-radius: 0;
+      flex: 1; background: none; margin: 0; padding: 6px; font-size: 13px;
+      color: var(--ink-sub); border-radius: 0; box-shadow: none;
     }
-    .tab-btn.active { color: #06c755; font-weight: bold; }
+    .tab-btn.active { color: var(--shu); font-weight: bold; }
     .page { display: none; }
     .page.active { display: block; }
 
-    /* グラフ */
-    .bar-wrap { margin-bottom: 12px; }
-    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-    .bar-bg { background: #13151a; height: 10px; border-radius: 5px; overflow: hidden; }
-    .bar-fill { background: #ff5252; height: 100%; border-radius: 5px; }
+    /* 弱点グラフ */
+    .bar-wrap { margin-bottom: 14px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
+    .bar-bg { background: #ebe4d5; height: 10px; border-radius: 5px; overflow: hidden; }
+    .bar-fill { background: linear-gradient(90deg, #e07a5f, var(--shu)); height: 100%; border-radius: 5px; }
+
     #toast {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-      background: #06c755; color: #fff; padding: 10px 18px; border-radius: 20px;
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--matcha); color: #fff; padding: 10px 20px; border-radius: 24px;
       font-size: 13px; font-weight: bold; display: none; z-index: 200;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
     }
   </style>
 </head>
 <body>
   <div id="toast">保存しました</div>
-  <h1>古文単語 編集・分析</h1>
 
-  <!-- タブ1：単語帳（部屋） -->
+  <div class="cloud-header">
+    <!-- 左上の和雲 -->
+    <svg class="cloud-svg cloud-left" viewBox="0 0 160 60" fill="none">
+      <path d="M15 45 H135 C146 45 152 38 152 30 C152 22 145 16 135 16 C132 16 129 17 127 18 C123 9 113 3 101 3 C87 3 76 12 73 24 C69 22 64 21 59 21 C47 21 37 29 35 39 H15 C9 39 5 42 5 45 Z" fill="#e5dcc8"/>
+    </svg>
+    <h1 class="kaisho">古文単語 秘伝帳</h1>
+    <div class="subtitle">単語部屋・出題設定・弱点分析</div>
+    <!-- 右下の和雲 -->
+    <svg class="cloud-svg cloud-right" viewBox="0 0 160 60" fill="none">
+      <path d="M10 42 H145 C152 42 156 37 156 32 C156 26 151 22 144 22 C140 22 137 23 135 25 C130 15 119 8 106 8 C91 8 79 18 76 31 C71 29 65 28 59 28 C46 28 36 34 33 42 H10 Z" fill="#e5dcc8"/>
+    </svg>
+  </div>
+
+  <!-- タブ1：単語部屋 -->
   <div id="page-words" class="page active">
     <div class="card">
-      <h2>＋ 新しい古文単語（部屋）を作成</h2>
+      <h2>一、新しい古文単語（部屋）を作る</h2>
       <div class="row">
-        <div style="max-width: 90px;">
+        <div style="max-width: 92px;">
           <label>番号</label>
           <input type="number" id="in-num" placeholder="1">
         </div>
@@ -89,14 +188,13 @@
           <input type="text" id="in-word" placeholder="例：覚ゆ">
         </div>
       </div>
-      <label>全ての意味（間違えた時の解説に表示）</label>
-      <input type="text" id="in-meanings" placeholder="例：①思われる・感じられる ②思い出す ③似ている">
-      <button onclick="addWord()">単語の部屋を作成</button>
-      <button class="secondary" onclick="seedSampleData()">サンプル古文単語を5語自動登録する（テスト用）</button>
+      <div class="hint">※単語全体の意味は、部屋の中に追加する各例文の「単体の意味」から自動でつなぎ合わせて作成されます。</div>
+      <button onclick="addWord()">この単語の部屋を作成する</button>
+      <button class="secondary" onclick="seedSampleData()">サンプル古文単語を5語自動登録（お試し用）</button>
     </div>
 
     <div class="card">
-      <h2>登録済みの単語部屋（タップで例文を追加）</h2>
+      <h2>二、登録済みの単語部屋（タップして例文を追加）</h2>
       <div id="word-list">読み込み中...</div>
     </div>
   </div>
@@ -105,7 +203,7 @@
   <div id="page-settings" class="page">
     <div class="card">
       <h2>① 出題単語の範囲指定</h2>
-      <label>出題モード</label>
+      <label>出題範囲</label>
       <select id="set-range-type" onchange="toggleRangeInputs()">
         <option value="all">すべての登録単語（all）</option>
         <option value="range">番号で範囲を指定する（例：1 〜 10）</option>
@@ -123,7 +221,7 @@
     </div>
 
     <div class="card">
-      <h2>② 出題方法の指定</h2>
+      <h2>② 出題形式の指定</h2>
       <label>クイズ形式</label>
       <select id="set-mode" onchange="toggleModeInputs()">
         <option value="a">(a) 例文の現代語訳 記述クイズ</option>
@@ -132,56 +230,79 @@
       <div id="mode-a-inputs">
         <label>出題する単語数（x個：1〜10）</label>
         <input type="number" id="set-count-a" min="1" max="30" value="3">
-        <div class="hint">※選んだ単語に登録されている全ての例文を訳す必要があります。1問でも間違えるとランダムで別単語が1問追加されます。</div>
+        <div class="hint">※クイズ時は現代語訳の周囲の文を隠し、()内の訳だけを記述させます。1問でも間違えると解説が表示され、ランダムで別単語が1問追加されます。</div>
       </div>
       <div id="mode-b-inputs" style="display:none;">
         <div class="hint" style="margin-top:8px;">※指定範囲の全単語が左に出るまで、3〜4語ずつ数回に分けて出題します。間違えた単語は最後に再集結して再テストになります。</div>
       </div>
-      <button onclick="saveSettings()">この出題設定をアプリ2へ反映する</button>
+      <button class="ai-btn" onclick="saveSettings()">この出題設定をロック画面へ反映する</button>
     </div>
   </div>
 
   <!-- タブ3：弱点分析 -->
   <div id="page-stats" class="page">
     <div class="card">
-      <h2>間違えやすい単語ランキング・グラフ</h2>
-      <div class="hint" style="margin-bottom:12px;">※LINEやDiscordを開く際のクイズで間違えた記録が自動で集計されます。</div>
+      <h2>間違えやすい古文単語 番付</h2>
+      <div class="hint" style="margin-bottom:14px;">※アプリ起動時の関門で間違えた記録が自動で集計されます。</div>
       <div id="stats-list">データなし</div>
       <button class="secondary" onclick="resetStats()" style="margin-top:16px;">間違い記録をリセットする</button>
     </div>
   </div>
 
   <div class="tab-bar">
-    <button class="tab-btn active" onclick="switchTab('words', this)">単語帳・部屋</button>
+    <button class="tab-btn active" onclick="switchTab('words', this)">単語部屋</button>
     <button class="tab-btn" onclick="switchTab('settings', this)">出題設定</button>
-    <button class="tab-btn" onclick="switchTab('stats', this)">弱点分析</button>
+    <button class="tab-btn" onclick="switchTab('stats', this)">弱点番付</button>
   </div>
 
   <script>
     // ▼ ここにFirebase Realtime DatabaseのURLを貼り付けてください（末尾スラッシュなし）
-    const FIREBASE_URL = "https://appgatestrage-default-rtdb.firebaseio.com";
+    const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     let db = {
       words: {},
       settings: { rangeType: "all", start: 1, end: 10, mode: "a", countA: 3 }
     };
 
+    const CIRCLE_NUMS = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮"];
+
+    function getCombinedMeanings(w) {
+      const exs = w.examples || [];
+      const unique = [];
+      exs.forEach(ex => {
+        const m = (ex.wordMeaning || "").trim();
+        if (m && !unique.includes(m)) unique.push(m);
+      });
+      if (unique.length === 0) return w.meanings || "（例文を追加すると意味が自動生成されます）";
+      if (unique.length === 1) return unique[0];
+      return unique.map((m, i) => `${CIRCLE_NUMS[i] || `(${i+1})`}${m}`).join("　");
+    }
+
     function showToast(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.style.display = "block";
-      setTimeout(() => t.style.display = "none", 2000);
+      setTimeout(() => t.style.display = "none", 2200);
+    }
+
+    function escapeHTML(str) {
+      return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function parseKobun(text) {
-      const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      const underlined = escaped.replace(/\*(.+?)\*/g, "<u>$1</u>");
-      return underlined.replace(/\((.+?)\)/g, '<span class="hl-phrase">$1</span>');
+      const escaped = escapeHTML(text);
+      const underlined = escaped.replace(/[\*＊](.+?)[\*＊]/g, "<u>$1</u>");
+      return underlined.replace(/[\(（](.+?)[\)）]/g, '<span class="hl-phrase">$1</span>');
+    }
+
+    function formatFullTranslation(text) {
+      const escaped = escapeHTML(text);
+      return escaped.replace(/[\(（](.+?)[\)）]/g, '<span class="trans-target">【$1】</span>');
     }
 
     async function loadDB() {
       if (FIREBASE_URL.includes("あなたのURL")) {
-        document.getElementById("word-list").innerHTML = "<p style='color:#ff5252;'>※コード内の FIREBASE_URL を自分のFirebase URLに書き換えてください。</p>";
+        document.getElementById("word-list").innerHTML = "<p style='color:#c53d2f;'>※コード内の FIREBASE_URL を自分のFirebase URLに書き換えてください。</p>";
         return;
       }
       const res = await fetch(`${FIREBASE_URL}/kobunData.json`);
@@ -209,36 +330,53 @@
     async function addWord() {
       const num = parseInt(document.getElementById("in-num").value, 10);
       const word = document.getElementById("in-word").value.trim();
-      const meanings = document.getElementById("in-meanings").value.trim();
-      if (!num || !word || !meanings) return alert("番号・単語・意味をすべて入力してください");
+      if (!num || !word) return alert("番号と古文単語を入力してください");
 
       const id = "w_" + Date.now();
-      db.words[id] = { id, number: num, word, meanings, examples: [], wrongCount: 0, correctCount: 0 };
+      db.words[id] = { id, number: num, word, examples: [], wrongCount: 0, correctCount: 0 };
       document.getElementById("in-num").value = num + 1;
       document.getElementById("in-word").value = "";
-      document.getElementById("in-meanings").value = "";
-      await saveDB("単語の部屋を作成しました");
+      await saveDB(`「${word}」の部屋を作成しました`);
+      setTimeout(() => {
+        const el = document.getElementById(`room-${id}`);
+        if (el) el.classList.add("open");
+      }, 50);
     }
 
     async function addExample(wordId) {
       const kobun = document.getElementById(`ex-k-${wordId}`).value.trim();
       const trans = document.getElementById(`ex-t-${wordId}`).value.trim();
-      if (!kobun || !trans) return alert("短文と現代語訳の両方を入力してください");
+      const wMean = document.getElementById(`ex-m-${wordId}`).value.trim();
+      if (!kobun || !trans || !wMean) {
+        return alert("「短文」「現代語訳」「単語単体の意味」の3つをすべて入力してください");
+      }
 
       if (!db.words[wordId].examples) db.words[wordId].examples = [];
-      db.words[wordId].examples.push({ kobun, translation: trans });
-      await saveDB("短文を追加しました");
+      db.words[wordId].examples.push({
+        kobun,
+        translation: trans,
+        wordMeaning: wMean
+      });
+      await saveDB("短文と意味を登録しました");
+      setTimeout(() => {
+        const el = document.getElementById(`room-${wordId}`);
+        if (el) el.classList.add("open");
+      }, 50);
     }
 
     async function deleteExample(wordId, idx) {
       db.words[wordId].examples.splice(idx, 1);
       await saveDB("短文を削除しました");
+      setTimeout(() => {
+        const el = document.getElementById(`room-${wordId}`);
+        if (el) el.classList.add("open");
+      }, 50);
     }
 
     async function deleteWord(wordId) {
       if (!confirm("この単語の部屋を削除しますか？")) return;
       delete db.words[wordId];
-      await saveDB("削除しました");
+      await saveDB("部屋を削除しました");
     }
 
     function toggleRoom(wordId) {
@@ -249,15 +387,18 @@
       const listEl = document.getElementById("word-list");
       const arr = Object.values(db.words).sort((a, b) => a.number - b.number);
       if (arr.length === 0) {
-        listEl.innerHTML = "<p class='hint'>まだ単語が登録されていません。上のフォームから追加してください。</p>";
+        listEl.innerHTML = "<p class='hint'>まだ単語が登録されていません。上のフォームから部屋を作成してください。</p>";
         return;
       }
       listEl.innerHTML = arr.map(w => {
+        const combined = getCombinedMeanings(w);
         const exList = (w.examples || []).map((ex, i) => `
           <div class="ex-box">
-            <div>${parseKobun(ex.kobun)}</div>
-            <div class="ex-trans">訳：${ex.translation}
-              <span style="float:right; color:#ff6b6b; cursor:pointer;" onclick="deleteExample('${w.id}', ${i})">[削除]</span>
+            <div class="ex-kobun kaisho">${parseKobun(ex.kobun)}</div>
+            <div class="ex-trans">全訳：${formatFullTranslation(ex.translation)}</div>
+            <div>
+              <span class="ex-tag">単体の意味：${escapeHTML(ex.wordMeaning || "未設定")}</span>
+              <span style="float:right; color:#c53d2f; font-size:12px; margin-top:6px; cursor:pointer;" onclick="deleteExample('${w.id}', ${i})">[削除]</span>
             </div>
           </div>
         `).join("");
@@ -266,21 +407,23 @@
           <div class="word-item">
             <div class="word-header" onclick="toggleRoom('${w.id}')">
               <div>
-                <span class="word-num">#${w.number}</span>
-                <span class="word-title">${w.word}</span>
+                <span class="word-badge">第${w.number}番</span>
+                <span class="word-title kaisho">${escapeHTML(w.word)}</span>
                 <span class="hint">（例文 ${(w.examples || []).length}件）</span>
               </div>
-              <span style="color:#06c755; font-size:13px;">▼ 開く</span>
+              <span style="color:var(--ai); font-size:13px; font-weight:bold;">▼ 開く</span>
             </div>
-            <div class="word-meanings">${w.meanings}</div>
+            <div class="word-auto-meanings">${escapeHTML(combined)}</div>
             <div class="room-body" id="room-${w.id}">
-              ${exList || "<p class='hint'>例文がまだありません。</p>"}
-              <label>＋ 短文を追加（下線は *単語*、訳す範囲は ( ) で囲む）</label>
+              ${exList || "<p class='hint'>まだ例文がありません。下の欄から追加してください。</p>"}
+              <label>① 短文（下線は *単語*、問う範囲は ( ) で囲む）</label>
               <input type="text" id="ex-k-${w.id}" placeholder="例：ただいま(*おぼえ*たる)">
-              <label>その( )部分の現代語訳（複数正解は / で区切る）</label>
-              <input type="text" id="ex-t-${w.id}" placeholder="例：覚えている">
-              <div class="row" style="margin-top:8px; align-items:center;">
-                <button onclick="addExample('${w.id}')" style="margin:0;">短文を追加</button>
+              <label>② 現代語訳（問う部分の訳も ( ) で囲む ※クイズ時は周辺を隠します）</label>
+              <input type="text" id="ex-t-${w.id}" placeholder="例：たった今(覚えている)">
+              <label>③ この例文における「${escapeHTML(w.word)}」単体の意味</label>
+              <input type="text" id="ex-m-${w.id}" placeholder="例：思われる・感じられる">
+              <div class="row" style="margin-top:10px; align-items:center;">
+                <button onclick="addExample('${w.id}')" style="margin:0;">短文と意味を追加</button>
                 <button class="danger" onclick="deleteWord('${w.id}')">部屋削除</button>
               </div>
             </div>
@@ -318,7 +461,7 @@
         mode: document.getElementById("set-mode").value,
         countA: parseInt(document.getElementById("set-count-a").value, 10) || 3
       };
-      await saveDB("出題設定を保存しました");
+      await saveDB("出題設定を反映しました");
     }
 
     function renderStats() {
@@ -341,8 +484,8 @@
         return `
           <div class="bar-wrap">
             <div class="bar-label">
-              <span><strong>${idx + 1}位</strong> #${w.number} ${w.word}</span>
-              <span style="color:#ff7b7b;">ミス ${wrong}回（正答率 ${rate}%）</span>
+              <span><strong>第${idx + 1}位</strong> <span class="kaisho" style="font-size:17px;">${escapeHTML(w.word)}</span>（#${w.number}）</span>
+              <span style="color:var(--shu); font-weight:bold;">誤答 ${wrong}回（正答率 ${rate}%）</span>
             </div>
             <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div>
           </div>
@@ -358,21 +501,22 @@
 
     async function seedSampleData() {
       const samples = [
-        { number: 1, word: "覚ゆ", meanings: "①思われる・感じられる ②思い出す ③似ている", examples: [
-          { kobun: "ただいま(*おぼえ*たる)", translation: "覚えている" },
-          { kobun: "昔の人の袖の香ぞ(*おぼゆる*)", translation: "思い出される" }
+        { number: 1, word: "覚ゆ", examples: [
+          { kobun: "ただいま(*おぼえ*たる)", translation: "たった今(覚えている)", wordMeaning: "思われる・感じられる" },
+          { kobun: "昔の人の袖の香ぞ(*おぼゆる*)", translation: "昔の人の袖の香りが(思い出される)", wordMeaning: "思い出される" }
         ]},
-        { number: 2, word: "驚く", meanings: "①目が覚める ②はっと気づく", examples: [
-          { kobun: "風の音にぞ(*おどろかれ*ぬる)", translation: "はっと気づかされた" }
+        { number: 2, word: "驚く", examples: [
+          { kobun: "風の音にぞ(*おどろかれ*ぬる)", translation: "風の音に(はっと気づかされた)", wordMeaning: "はっと気づく" },
+          { kobun: "夢より(*おどろき*)て見れば", translation: "夢から(目が覚め)て見ると", wordMeaning: "目が覚める" }
         ]},
-        { number: 3, word: "ゆかし", meanings: "①見たい・聞きたい・知りたい ②心が惹かれる", examples: [
-          { kobun: "いかなる人ならむと(*ゆかしく*て)", translation: "知りたくて" }
+        { number: 3, word: "ゆかし", examples: [
+          { kobun: "いかなる人ならむと(*ゆかしく*て)", translation: "どのような人だろうと(知りたくて)", wordMeaning: "見たい・聞きたい・知りたい" }
         ]},
-        { number: 4, word: "あさまし", meanings: "①驚きあきれるほどだ ②情けない・嘆かわしい", examples: [
-          { kobun: "あまりに(*あさましく*)て物も言はれず", translation: "驚きあきれて" }
+        { number: 4, word: "あさまし", examples: [
+          { kobun: "あまりに(*あさましく*)て物も言はれず", translation: "あまりに(驚きあきれて)物も言えない", wordMeaning: "驚きあきれるほどだ" }
         ]},
-        { number: 5, word: "ありがたし", meanings: "①めったにない・珍しい ②すばらしい", examples: [
-          { kobun: "世に(*ありがたき*)ほどの容貌なり", translation: "めったにない" }
+        { number: 5, word: "ありがたし", examples: [
+          { kobun: "世に(*ありがたき*)ほどの容貌なり", translation: "世の中に(めったにない)ほどの美しい顔立ちだ", wordMeaning: "めったにない・珍しい" }
         ]}
       ];
       samples.forEach((s, i) => {
