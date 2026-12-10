@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="古文単語帳">
+  <title>古文単語 秘伝図鑑</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-washi: #f7f3ea;
+      --card-bg: #fffdf9;
+      --border-kinari: #dfd6c3;
+      --ink: #26211d;
+      --ink-sub: #6b6156;
+      --shu: #c53d2f;
+      --ai: #284b7a;
+      --matcha: #3f6b4e;
+      --mikan: #d97724;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', serif;
+      background-color: var(--bg-washi);
+      background-image: radial-gradient(#e3dac8 0.8px, transparent 0.8px);
+      background-size: 18px 18px;
+      color: var(--ink);
+      margin: 0; padding: 14px 14px 96px;
+      overflow-x: hidden;
+    }
+    .kaisho {
+      font-family: 'Klee One', 'YuKyokasho', 'Hiragino Mincho ProN', serif;
+      font-weight: 600;
+    }
+
+    /* ヘッダー＆和雲 */
+    .cloud-header {
+      position: relative; text-align: center; padding: 8px 0 12px; margin-bottom: 4px;
+    }
+    .cloud-svg {
+      position: absolute; pointer-events: none; opacity: 0.55;
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+    .cloud-left { top: -4px; left: -10px; width: 100px; }
+    .cloud-right { bottom: 0; right: -10px; width: 92px; animation-delay: -6s; }
+    @keyframes drift {
+      from { transform: translateX(-5px); }
+      to { transform: translateX(7px); }
+    }
+    h1 {
+      position: relative; z-index: 1; font-size: 22px; margin: 0;
+      color: var(--ink); letter-spacing: 0.12em;
+    }
+    .subtitle {
+      position: relative; z-index: 1; font-size: 11px; color: var(--shu);
+      letter-spacing: 0.18em; margin-top: 2px;
+    }
+
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border-kinari);
+      border-radius: 16px; padding: 18px 16px; margin-bottom: 14px;
+      box-shadow: 0 6px 20px rgba(65, 50, 30, 0.06);
+      position: relative;
+    }
+    .card h2 {
+      font-size: 16px; margin: 0 0 12px; color: var(--ai);
+      border-bottom: 1px dashed var(--border-kinari); padding-bottom: 8px;
+    }
+    label { display: block; font-size: 12px; color: var(--ink-sub); margin: 10px 0 4px; font-weight: bold; }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid #cfc4ae; background: #fbf9f4;
+      color: var(--ink); font-size: 15px; outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus { border-color: var(--ai); background: #fff; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      background: var(--shu); color: #fff; font-weight: bold; font-size: 15px;
+      margin-top: 14px; cursor: pointer; font-family: inherit;
+      box-shadow: 0 3px 10px rgba(197, 61, 47, 0.22);
+    }
+    button.ai-btn { background: var(--ai); box-shadow: 0 3px 10px rgba(40, 75, 122, 0.2); }
+    button.matcha-btn { background: var(--matcha); box-shadow: 0 3px 10px rgba(63, 107, 78, 0.22); }
+    button.secondary {
+      background: #efe9dc; color: var(--ink); font-size: 13px; padding: 10px;
+      box-shadow: none; border: 1px solid var(--border-kinari);
+    }
+    button.danger {
+      background: #f5e4e2; color: var(--shu); font-size: 12px;
+      padding: 9px 12px; width: auto; margin: 0; box-shadow: none;
+    }
+    .hint { font-size: 11.5px; color: var(--ink-sub); margin-top: 5px; line-height: 1.5; }
+
+    /* ▼ 検索ボックス＆候補リスト */
+    .search-wrap { position: relative; margin-bottom: 10px; z-index: 30; }
+    .search-input-row { display: flex; gap: 6px; align-items: center; }
+    .search-input-row input {
+      background: #fffdf9; border: 1.5px solid #cfc4ae; border-radius: 12px;
+      padding: 10px 14px; font-size: 14px;
+      box-shadow: 0 3px 10px rgba(65, 50, 30, 0.05);
+    }
+    .search-clear {
+      width: auto; margin: 0; padding: 10px 12px; font-size: 12px;
+      background: #ebe4d5; color: var(--ink-sub); box-shadow: none; border-radius: 10px;
+    }
+    .search-results {
+      position: absolute; top: 48px; left: 0; right: 0;
+      background: #fffdf9; border: 1.5px solid var(--ai); border-radius: 12px;
+      max-height: 280px; overflow-y: auto;
+      box-shadow: 0 12px 28px rgba(38, 33, 29, 0.18);
+      display: none;
+    }
+    .search-results.open { display: block; }
+    .search-hit {
+      padding: 11px 14px; border-bottom: 1px dashed var(--border-kinari);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .search-hit:last-child { border-bottom: none; }
+    .search-hit:active { background: #f3ede0; }
+    .hit-tag {
+      font-size: 10.5px; background: #eef3f8; color: var(--ai);
+      padding: 2px 7px; border-radius: 6px; font-weight: bold; white-space: nowrap; margin-left: 8px;
+    }
+
+    /* ▼ 図鑑ナビゲーションバー */
+    .zukan-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; padding: 0 2px;
+    }
+    .nav-arrow {
+      width: auto; margin: 0; padding: 7px 14px; font-size: 13px;
+      background: #fffdf9; color: var(--ink); border: 1px solid var(--border-kinari);
+      border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .nav-arrow:disabled { opacity: 0.35; pointer-events: none; }
+    .nav-counter { font-size: 13px; font-weight: bold; color: var(--ink-sub); letter-spacing: 0.06em; }
+
+    /* ▼ 横スクロール図鑑トラック（1ページ＝1単語でしっかり区切る） */
+    .zukan-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 16px;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .zukan-track::-webkit-scrollbar { display: none; }
+
+    .zukan-page {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-kinari);
+      border-radius: 20px;
+      padding: 20px 16px 22px;
+      box-shadow: 0 10px 26px rgba(65, 50, 30, 0.08);
+      position: relative;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .page-top-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px;
+    }
+    .num-seal {
+      display: inline-block; background: var(--shu); color: #fff;
+      font-size: 12px; font-weight: bold; padding: 3px 11px; border-radius: 20px;
+      letter-spacing: 0.08em;
+    }
+    .stat-pill {
+      font-size: 11.5px; color: var(--ink-sub); background: #f3ede0;
+      padding: 3px 9px; border-radius: 12px;
+    }
+    .hero-word {
+      text-align: center; font-size: 46px; line-height: 1.25;
+      color: var(--ink); padding: 10px 0 12px;
+      letter-spacing: 0.1em;
+    }
+    .combined-meanings-box {
+      text-align: center; font-size: 14px; color: var(--ai); font-weight: bold;
+      background: #f3f6fa; border: 1px solid #d8e2ee;
+      padding: 8px 12px; border-radius: 10px; margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    /* 例文解説ボックス（オレンジ波線＋淡い橙ハイライト） */
+    .ex-card {
+      background: #faf6ee; border: 1px solid var(--border-kinari);
+      padding: 13px 13px; border-radius: 12px; margin-bottom: 10px;
+    }
+    .ex-kobun { font-size: 19px; line-height: 1.85; color: var(--ink); margin-bottom: 6px; }
+    .hl-phrase {
+      background: rgba(217, 119, 36, 0.14);
+      padding: 2px 6px; border-radius: 6px;
+    }
+    .ex-kobun u {
+      text-decoration-line: underline;
+      text-decoration-style: wavy;
+      text-decoration-color: var(--mikan);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 5px;
+      font-weight: bold;
+      color: var(--ink);
+    }
+    .ex-trans { font-size: 13.5px; color: var(--ink-sub); margin-bottom: 7px; line-height: 1.6; }
+    .trans-target { color: #c26217; font-weight: bold; }
+    .ex-meaning-tag {
+      display: inline-block; background: #eef3f8; color: var(--ai);
+      font-size: 13px; font-weight: bold; padding: 4px 10px; border-radius: 6px;
+    }
+
+    /* 編集モード展開エリア */
+    .edit-panel {
+      margin-top: 14px; padding-top: 14px;
+      border-top: 1.5px dashed var(--border-kinari);
+    }
+    .edit-panel-title {
+      font-size: 13px; font-weight: bold; color: var(--shu); margin-bottom: 4px;
+    }
+
+    /* 弱点番付リスト（タップ可能） */
+    .rank-item {
+      background: #faf6ee; border: 1px solid var(--border-kinari);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+      cursor: pointer; transition: transform 0.1s;
+    }
+    .rank-item:active { transform: scale(0.98); background: #f2ebdc; }
+    .bar-label { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 6px; }
+    .bar-bg { background: #e6decb; height: 9px; border-radius: 5px; overflow: hidden; }
+    .bar-fill { background: linear-gradient(90deg, #e07a5f, var(--shu)); height: 100%; border-radius: 5px; }
+    .rank-jump-hint { font-size: 11px; color: var(--ai); text-align: right; margin-top: 5px; font-weight: bold; }
+
+    /* 下部タブバー */
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255, 253, 249, 0.96); backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border-kinari); display: flex; padding: 8px 0 22px; z-index: 100;
+    }
+    .tab-btn {
+      flex: 1; background: none; margin: 0; padding: 6px 2px; font-size: 12.5px;
+      color: var(--ink-sub); border-radius: 0; box-shadow: none;
+    }
+    .tab-btn.active { color: var(--shu); font-weight: bold; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    #toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--matcha); color: #fff; padding: 10px 20px; border-radius: 24px;
+      font-size: 13px; font-weight: bold; display: none; z-index: 200;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast">保存しました</div>
+
+  <div class="cloud-header">
+    <svg class="cloud-svg cloud-left" viewBox="0 0 160 60" fill="none">
+      <path d="M15 45 H135 C146 45 152 38 152 30 C152 22 145 16 135 16 C132 16 129 17 127 18 C123 9 113 3 101 3 C87 3 76 12 73 24 C69 22 64 21 59 21 C47 21 37 29 35 39 H15 C9 39 5 42 5 45 Z" fill="#e5dcc8"/>
+    </svg>
+    <h1 class="kaisho">古文単語 秘伝図鑑</h1>
+    <div class="subtitle">横めくり解説帳・新規登録・弱点番付</div>
+    <svg class="cloud-svg cloud-right" viewBox="0 0 160 60" fill="none">
+      <path d="M10 42 H145 C152 42 156 37 156 32 C156 26 151 22 144 22 C140 22 137 23 135 25 C130 15 119 8 106 8 C91 8 79 18 76 31 C71 29 65 28 59 28 C46 28 36 34 33 42 H10 Z" fill="#e5dcc8"/>
+    </svg>
+  </div>
+
+  <!-- タブ1：単語図鑑（横スクロール解説＆検索） -->
+  <div id="page-words" class="page active">
+    <div class="search-wrap">
+      <div class="search-input-row">
+        <input type="text" id="zukan-search" placeholder="単語・意味・番号で検索（例：覚ゆ、思い出す、3）" oninput="onSearchInput()">
+        <button class="search-clear" id="search-clear-btn" onclick="clearSearch()" style="display:none;">消す</button>
+      </div>
+      <div class="search-results" id="search-results"></div>
+    </div>
+
+    <div class="zukan-nav" id="zukan-nav" style="display:none;">
+      <button class="nav-arrow" id="btn-prev" onclick="stepZukan(-1)">◀ 前の単語</button>
+      <div class="nav-counter" id="nav-counter">1 / 1</div>
+      <button class="nav-arrow" id="btn-next" onclick="stepZukan(1)">次の単語 ▶</button>
+    </div>
+
+    <div class="zukan-track" id="zukan-track">
+      <div class="card" style="width:100%; text-align:center;">読み込み中...</div>
+    </div>
+  </div>
+
+  <!-- タブ2：新規単語登録 -->
+  <div id="page-create" class="page">
+    <div class="card">
+      <h2>新しい古文単語（部屋）を作成</h2>
+      <div class="row">
+        <div style="max-width: 96px;">
+          <label>単語番号</label>
+          <input type="number" id="in-num" placeholder="1">
+        </div>
+        <div>
+          <label>古文単語（見出し語）</label>
+          <input type="text" id="in-word" placeholder="例：覚ゆ">
+        </div>
+      </div>
+      <div class="hint">
+        ※入力した番号がすでに登録されている場合は、上書きするか中止するかを選択できます。<br>
+        ※作成すると図鑑の該当ページへ移動し、そのまま例文と意味を追加できます。
+      </div>
+      <button onclick="addWord()">この単語を作成する</button>
+    </div>
+  </div>
+
+  <!-- タブ3：出題設定 -->
+  <div id="page-settings" class="page">
+    <div class="card">
+      <h2>① 出題単語の範囲指定</h2>
+      <label>出題範囲</label>
+      <select id="set-range-type" onchange="toggleRangeInputs()">
+        <option value="all">すべての登録単語（all）</option>
+        <option value="range">番号で範囲を指定する（例：1 〜 10）</option>
+      </select>
+      <div id="range-inputs" class="row" style="display:none; margin-top:6px;">
+        <div>
+          <label>開始番号</label>
+          <input type="number" id="set-start" value="1">
+        </div>
+        <div>
+          <label>終了番号</label>
+          <input type="number" id="set-end" value="10">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>② 出題形式の指定</h2>
+      <label>クイズ形式</label>
+      <select id="set-mode" onchange="toggleModeInputs()">
+        <option value="a">(a) 例文の現代語訳 記述クイズ</option>
+        <option value="b">(b) 単語と意味の左右マッチング（分割制覇）</option>
+      </select>
+      <div id="mode-a-inputs">
+        <label>出題する単語数（x個：1〜10）</label>
+        <input type="number" id="set-count-a" min="1" max="30" value="3">
+        <div class="hint">※クイズ時は現代語訳の周囲の文を隠し、()内の訳だけを記述させます。1問でも間違えると解説が表示され、ランダムで別単語が1問追加されます。</div>
+      </div>
+      <div id="mode-b-inputs" style="display:none;">
+        <div class="hint" style="margin-top:8px;">※指定範囲の全単語が左に出るまで、3〜4語ずつ数回に分けて出題します。間違えた単語は最後に再集結して再テストになります。</div>
+      </div>
+      <button class="ai-btn" onclick="saveSettings()">この出題設定をロック画面へ反映する</button>
+    </div>
+  </div>
+
+  <!-- タブ4：弱点番付 -->
+  <div id="page-stats" class="page">
+    <div class="card">
+      <h2>間違えやすい古文単語 番付</h2>
+      <div class="hint" style="margin-bottom:12px;">※各単語をタップすると、図鑑の解説ページへ直接ジャンプします。</div>
+      <div id="stats-list">データなし</div>
+      <button class="secondary" onclick="resetStats()" style="margin-top:16px;">間違い記録をリセットする</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-btn-words" onclick="switchTab('words')">単語図鑑</button>
+    <button class="tab-btn" id="tab-btn-create" onclick="switchTab('create')">新規登録</button>
+    <button class="tab-btn" id="tab-btn-settings" onclick="switchTab('settings')">出題設定</button>
+    <button class="tab-btn" id="tab-btn-stats" onclick="switchTab('stats')">弱点番付</button>
+  </div>
+
+  <script>
+    // ▼ ここにFirebase Realtime DatabaseのURLを貼り付けてください（末尾スラッシュなし）
+    const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    let db = {
+      words: {},
+      settings: { rangeType: "all", start: 1, end: 10, mode: "a", countA: 3 }
+    };
+
+    let editingWordId = null;
+    let currentIndex = 0;
+    const CIRCLE_NUMS = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮"];
+
+    function getSortedWords() {
+      return Object.values(db.words).sort((a, b) => Number(a.number) - Number(b.number));
+    }
+
+    function getCombinedMeanings(w) {
+      const exs = w.examples || [];
+      const unique = [];
+      exs.forEach(ex => {
+        const m = (ex.wordMeaning || "").trim();
+        if (m && !unique.includes(m)) unique.push(m);
+      });
+      if (unique.length === 0) return w.meanings || "（例文を追加すると意味が自動表示されます）";
+      if (unique.length === 1) return unique[0];
+      return unique.map((m, i) => `${CIRCLE_NUMS[i] || `(${i+1})`}${m}`).join("　");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2200);
+    }
+
+    function escapeHTML(str) {
+      return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function parseKobun(text) {
+      const escaped = escapeHTML(text);
+      const underlined = escaped.replace(/[\*＊](.+?)[\*＊]/g, "<u>$1</u>");
+      return underlined.replace(/[\(（](.+?)[\)）]/g, '<span class="hl-phrase">$1</span>');
+    }
+
+    function formatFullTranslation(text) {
+      const escaped = escapeHTML(text);
+      return escaped.replace(/[\(（](.+?)[\)）]/g, '<span class="trans-target">【$1】</span>');
+    }
+
+    function updateNextNumberPlaceholder() {
+      const arr = getSortedWords();
+      const maxNum = arr.length > 0 ? Math.max(...arr.map(w => Number(w.number) || 0)) : 0;
+      const inNum = document.getElementById("in-num");
+      if (!inNum.value) inNum.value = maxNum + 1;
+    }
+
+    async function loadDB() {
+      if (FIREBASE_URL.includes("あなたのURL")) {
+        document.getElementById("zukan-track").innerHTML = "<div class='card' style='width:100%;'><p style='color:#c53d2f;'>※コード内の FIREBASE_URL を自分のFirebase URLに書き換えてください。</p></div>";
+        return;
+      }
+      const res = await fetch(`${FIREBASE_URL}/kobunData.json`);
+      const data = await res.json();
+      if (data) {
+        db.words = data.words || {};
+        db.settings = Object.assign(db.settings, data.settings || {});
+      }
+      updateNextNumberPlaceholder();
+      renderZukan(0);
+      renderSettings();
+      renderStats();
+    }
+
+    async function saveDB(msg = "保存しました", keepIndex = currentIndex) {
+      await fetch(`${FIREBASE_URL}/kobunData.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(db)
+      });
+      showToast(msg);
+      renderZukan(keepIndex);
+      renderStats();
+    }
+
+    // ▼ 新規作成（重複番号は上書き or 諦めるを選択）
+    async function addWord() {
+      const num = parseInt(document.getElementById("in-num").value, 10);
+      const word = document.getElementById("in-word").value.trim();
+      if (!num || !word) return alert("番号と古文単語を入力してください");
+
+      const existing = Object.values(db.words).find(w => Number(w.number) === num);
+      let targetId;
+
+      if (existing) {
+        const shouldOverwrite = confirm(
+          `第${num}番にはすでに「${existing.word}」が登録されています。\n\n上書きして「${word}」に作り直しますか？\n（「キャンセル」を押すと登録を中止します）`
+        );
+        if (!shouldOverwrite) return;
+        targetId = existing.id;
+        db.words[targetId] = { id: targetId, number: num, word, examples: [], wrongCount: 0, correctCount: 0 };
+      } else {
+        targetId = "w_" + Date.now();
+        db.words[targetId] = { id: targetId, number: num, word, examples: [], wrongCount: 0, correctCount: 0 };
+      }
+
+      document.getElementById("in-num").value = num + 1;
+      document.getElementById("in-word").value = "";
+
+      const sorted = getSortedWords();
+      const newIdx = sorted.findIndex(w => w.id === targetId);
+      editingWordId = targetId; // 作成直後はすぐ例文を追加できるよう編集状態にする
+
+      await saveDB(existing ? `第${num}番を上書きしました` : `第${num}番「${word}」を作成しました`, newIdx);
+      switchTab("words");
+      jumpToWord(targetId, true);
+    }
+
+    // ▼ 閲覧モード ⇔ 編集モード切り替え
+    function enterEditMode(wordId) {
+      editingWordId = wordId;
+      renderZukan(currentIndex);
+    }
+
+    function exitEditMode() {
+      editingWordId = null;
+      renderZukan(currentIndex);
+    }
+
+    async function addExample(wordId) {
+      const kobun = document.getElementById(`ex-k-${wordId}`).value.trim();
+      const trans = document.getElementById(`ex-t-${wordId}`).value.trim();
+      const wMean = document.getElementById(`ex-m-${wordId}`).value.trim();
+      if (!kobun || !trans || !wMean) {
+        return alert("「短文」「現代語訳」「単語単体の意味」の3つをすべて入力してください");
+      }
+
+      if (!db.words[wordId].examples) db.words[wordId].examples = [];
+      db.words[wordId].examples.push({
+        kobun,
+        translation: trans,
+        wordMeaning: wMean
+      });
+      await saveDB("短文と意味を追加しました", currentIndex);
+    }
+
+    async function deleteExample(wordId, idx) {
+      if (!confirm("この例文を削除しますか？")) return;
+      db.words[wordId].examples.splice(idx, 1);
+      await saveDB("短文を削除しました", currentIndex);
+    }
+
+    async function deleteWord(wordId) {
+      if (!confirm("この単語を図鑑から完全に削除しますか？")) return;
+      delete db.words[wordId];
+      editingWordId = null;
+      const nextIdx = Math.max(0, currentIndex - 1);
+      await saveDB("単語を削除しました", nextIdx);
+    }
+
+    // ▼ 横スクロール図鑑の描画
+    function renderZukan(targetIdx = currentIndex) {
+      const track = document.getElementById("zukan-track");
+      const nav = document.getElementById("zukan-nav");
+      const arr = getSortedWords();
+
+      if (arr.length === 0) {
+        nav.style.display = "none";
+        track.innerHTML = `
+          <div class="card" style="width:100%; text-align:center; padding:32px 16px;">
+            <p class="kaisho" style="font-size:20px; margin:0 0 8px;">まだ単語が登録されていません</p>
+            <p class="hint">下の「新規登録」タブから最初の古文単語を作成してください。</p>
+            <button onclick="switchTab('create')" style="max-width:220px; margin:16px auto 0;">新規登録へ進む</button>
+          </div>
+        `;
+        return;
+      }
+
+      nav.style.display = "flex";
+      currentIndex = Math.min(Math.max(0, targetIdx), arr.length - 1);
+
+      track.innerHTML = arr.map(w => {
+        const isEditing = editingWordId === w.id;
+        const combined = getCombinedMeanings(w);
+        const wrong = w.wrongCount || 0;
+        const correct = w.correctCount || 0;
+
+        const exHTML = (w.examples && w.examples.length > 0)
+          ? w.examples.map((ex, i) => `
+              <div class="ex-card">
+                <div class="ex-kobun kaisho">${parseKobun(ex.kobun)}</div>
+                <div class="ex-trans">全訳：${formatFullTranslation(ex.translation)}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <span class="ex-meaning-tag">この文での単語の意味：${escapeHTML(ex.wordMeaning || "未設定")}</span>
+                  ${isEditing ? `<span style="color:var(--shu); font-size:12px; font-weight:bold; cursor:pointer;" onclick="deleteExample('${w.id}', ${i})">[この例文を削除]</span>` : ""}
+                </div>
+              </div>
+            `).join("")
+          : `<div class="ex-card" style="text-align:center; color:var(--ink-sub); font-size:13px;">まだ例文が登録されていません</div>`;
+
+        const bottomArea = isEditing
+          ? `
+            <div class="edit-panel">
+              <div class="edit-panel-title">＋ 例文・意味を追加（編集モード）</div>
+              <label>① 短文（下線は *単語*、問う範囲は ( ) で囲む）</label>
+              <input type="text" id="ex-k-${w.id}" placeholder="例：ただいま(*おぼえ*たる)">
+              <label>② 現代語訳（問う部分の訳も ( ) で囲む）</label>
+              <input type="text" id="ex-t-${w.id}" placeholder="例：たった今(覚えている)">
+              <label>③ この例文における「${escapeHTML(w.word)}」単体の意味</label>
+              <input type="text" id="ex-m-${w.id}" placeholder="例：思われる・感じられる">
+              <button onclick="addExample('${w.id}')">この例文と意味を追加する</button>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:8px;">
+                <button class="secondary" onclick="exitEditMode()" style="margin:0; flex:1;">編集を閉じて閲覧に戻る</button>
+                <button class="danger" onclick="deleteWord('${w.id}')">単語削除</button>
+              </div>
+            </div>
+          `
+          : `
+            <button class="matcha-btn" onclick="enterEditMode('${w.id}')" style="margin-top:14px;">＋ 意味・例文を追加</button>
+          `;
+
+        return `
+          <div class="zukan-page" data-id="${w.id}">
+            <div>
+              <div class="page-top-meta">
+                <span class="num-seal">第${w.number}番</span>
+                <span class="stat-pill">正解 ${correct}回 / 誤答 ${wrong}回</span>
+              </div>
+              <div class="hero-word kaisho">${escapeHTML(w.word)}</div>
+              <div class="combined-meanings-box">${escapeHTML(combined)}</div>
+              ${exHTML}
+            </div>
+            <div>${bottomArea}</div>
+          </div>
+        `;
+      }).join("");
+
+      // スクロール位置を即座に合わせる
+      requestAnimationFrame(() => {
+        const pageWidth = track.clientWidth + 16; // card width + gap
+        track.scrollTo({ left: currentIndex * pageWidth, behavior: "auto" });
+        updateNavIndicator();
+      });
+    }
+
+    function updateNavIndicator() {
+      const arr = getSortedWords();
+      if (arr.length === 0) return;
+      const w = arr[currentIndex] || arr[0];
+      document.getElementById("nav-counter").textContent = `第${w.number}番（${currentIndex + 1} / ${arr.length}語）`;
+      document.getElementById("btn-prev").disabled = currentIndex <= 0;
+      document.getElementById("btn-next").disabled = currentIndex >= arr.length - 1;
+    }
+
+    // 指で横スワイプしたときに現在ページ番号を同期
+    document.getElementById("zukan-track").addEventListener("scroll", () => {
+      const track = document.getElementById("zukan-track");
+      const pageWidth = track.clientWidth + 16;
+      if (pageWidth <= 16) return;
+      const idx = Math.round(track.scrollLeft / pageWidth);
+      const arr = getSortedWords();
+      if (idx >= 0 && idx < arr.length && idx !== currentIndex) {
+        currentIndex = idx;
+        updateNavIndicator();
+      }
+    });
+
+    function stepZukan(delta) {
+      const track = document.getElementById("zukan-track");
+      const arr = getSortedWords();
+      const next = Math.min(Math.max(0, currentIndex + delta), arr.length - 1);
+      currentIndex = next;
+      const pageWidth = track.clientWidth + 16;
+      track.scrollTo({ left: next * pageWidth, behavior: "smooth" });
+      updateNavIndicator();
+    }
+
+    // ▼ 検索機能（見出し語・意味・例文・番号のあいまい検索）
+    function onSearchInput() {
+      const raw = document.getElementById("zukan-search").value.trim();
+      const clearBtn = document.getElementById("search-clear-btn");
+      const resBox = document.getElementById("search-results");
+
+      if (!raw) {
+        clearBtn.style.display = "none";
+        resBox.classList.remove("open");
+        return;
+      }
+      clearBtn.style.display = "block";
+
+      const keywords = raw.toLowerCase().split(/[\s　]+/).filter(Boolean);
+      const arr = getSortedWords();
+
+      const hits = arr.map(w => {
+        const combined = getCombinedMeanings(w);
+        const exText = (w.examples || []).map(e => `${e.kobun} ${e.translation} ${e.wordMeaning}`).join(" ");
+        const numStr = String(w.number);
+        const fullPool = `${numStr} ${w.word} ${combined} ${exText}`.toLowerCase();
+
+        const isMatch = keywords.every(kw => fullPool.includes(kw));
+        if (!isMatch) return null;
+
+        let reason = "意味に一致";
+        if (keywords.some(kw => numStr === kw.replace(/[#第番]/g, ""))) reason = "番号一致";
+        else if (keywords.some(kw => w.word.toLowerCase().includes(kw))) reason = "見出し語一致";
+        else if (keywords.some(kw => (w.examples || []).some(e => e.kobun.toLowerCase().includes(kw)))) reason = "例文一致";
+
+        return { wordObj: w, combined, reason };
+      }).filter(Boolean);
+
+      if (hits.length === 0) {
+        resBox.innerHTML = `<div class="search-hit" style="color:var(--ink-sub); cursor:default;">一致する単語が見つかりませんでした</div>`;
+      } else {
+        resBox.innerHTML = hits.map(h => `
+          <div class="search-hit" onclick="selectSearchResult('${h.wordObj.id}')">
+            <div style="overflow:hidden;">
+              <div><strong style="color:var(--shu);">#${h.wordObj.number}</strong> <span class="kaisho" style="font-size:18px;">${escapeHTML(h.wordObj.word)}</span></div>
+              <div style="font-size:12px; color:var(--ink-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(h.combined)}</div>
+            </div>
+            <span class="hit-tag">${h.reason}</span>
+          </div>
+        `).join("");
+      }
+      resBox.classList.add("open");
+    }
+
+    function clearSearch() {
+      document.getElementById("zukan-search").value = "";
+      document.getElementById("search-clear-btn").style.display = "none";
+      document.getElementById("search-results").classList.remove("open");
+    }
+
+    function selectSearchResult(wordId) {
+      clearSearch();
+      jumpToWord(wordId, false);
+    }
+
+    // ▼ 任意の単語ページへ直接ジャンプ（検索・弱点番付・新規作成から共通利用）
+    function jumpToWord(wordId, keepEditState = false) {
+      if (!keepEditState) editingWordId = null;
+      switchTab("words");
+      const arr = getSortedWords();
+      const idx = arr.findIndex(w => w.id === wordId);
+      if (idx === -1) return;
+      currentIndex = idx;
+      renderZukan(idx);
+      setTimeout(() => {
+        const track = document.getElementById("zukan-track");
+        const pageWidth = track.clientWidth + 16;
+        track.scrollTo({ left: idx * pageWidth, behavior: "smooth" });
+        updateNavIndicator();
+      }, 60);
+    }
+
+    // ▼ 出題設定
+    function toggleRangeInputs() {
+      const isRange = document.getElementById("set-range-type").value === "range";
+      document.getElementById("range-inputs").style.display = isRange ? "flex" : "none";
+    }
+
+    function toggleModeInputs() {
+      const mode = document.getElementById("set-mode").value;
+      document.getElementById("mode-a-inputs").style.display = mode === "a" ? "block" : "none";
+      document.getElementById("mode-b-inputs").style.display = mode === "b" ? "block" : "none";
+    }
+
+    function renderSettings() {
+      document.getElementById("set-range-type").value = db.settings.rangeType || "all";
+      document.getElementById("set-start").value = db.settings.start || 1;
+      document.getElementById("set-end").value = db.settings.end || 10;
+      document.getElementById("set-mode").value = db.settings.mode || "a";
+      document.getElementById("set-count-a").value = db.settings.countA || 3;
+      toggleRangeInputs();
+      toggleModeInputs();
+    }
+
+    async function saveSettings() {
+      db.settings = {
+        rangeType: document.getElementById("set-range-type").value,
+        start: parseInt(document.getElementById("set-start").value, 10) || 1,
+        end: parseInt(document.getElementById("set-end").value, 10) || 10,
+        mode: document.getElementById("set-mode").value,
+        countA: parseInt(document.getElementById("set-count-a").value, 10) || 3
+      };
+      await saveDB("出題設定を反映しました", currentIndex);
+    }
+
+    // ▼ 弱点番付（タップで該当単語の図鑑解説へ飛ぶ）
+    function renderStats() {
+      const statsEl = document.getElementById("stats-list");
+      const arr = Object.values(db.words)
+        .filter(w => (w.wrongCount || 0) > 0 || (w.correctCount || 0) > 0)
+        .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0));
+
+      if (arr.length === 0) {
+        statsEl.innerHTML = "<p class='hint'>まだクイズの解答履歴がありません。</p>";
+        return;
+      }
+      const maxWrong = Math.max(...arr.map(w => w.wrongCount || 0), 1);
+      statsEl.innerHTML = arr.map((w, idx) => {
+        const wrong = w.wrongCount || 0;
+        const correct = w.correctCount || 0;
+        const total = wrong + correct;
+        const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+        const pct = Math.round((wrong / maxWrong) * 100);
+        return `
+          <div class="rank-item" onclick="jumpToWord('${w.id}')">
+            <div class="bar-label">
+              <span><strong>第${idx + 1}位</strong> <span class="kaisho" style="font-size:18px;">${escapeHTML(w.word)}</span>（第${w.number}番）</span>
+              <span style="color:var(--shu); font-weight:bold;">誤答 ${wrong}回（正答率 ${rate}%）</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div>
+            <div class="rank-jump-hint">タップして図鑑の解説を見る ›</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function resetStats() {
+      if (!confirm("すべての間違い回数・正答率ログを0にリセットしますか？")) return;
+      Object.values(db.words).forEach(w => { w.wrongCount = 0; w.correctCount = 0; });
+      await saveDB("記録をリセットしました", currentIndex);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("page-" + name).classList.add("active");
+      document.getElementById("tab-btn-" + name).classList.add("active");
+      if (name === "stats") renderStats();
+      if (name === "words") renderZukan(currentIndex);
+    }
+
+    loadDB();
+  </script>
+</body>
+</html>
