@@ -1,4 +1,3 @@
-// ▼ ここにFirebase Realtime DatabaseのURLを貼り付けてください（末尾スラッシュなし）
 const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 (function () {
@@ -20,6 +19,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       --shu: #c53d2f;
       --ai: #284b7a;
       --matcha: #3f6b4e;
+      --mikan: #d97724;
     }
     body {
       font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', serif !important;
@@ -80,8 +80,9 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       padding: 2px 5px;
       border-radius: 5px;
     }
-    .kobun-box u, .explain-ex u {
-      text-decoration: underline;
+    .kobun-box u {
+      text-decoration-line: underline;
+      text-decoration-style: solid;
       text-decoration-color: var(--shu);
       text-decoration-thickness: 2.5px;
       text-underline-offset: 5px;
@@ -106,74 +107,100 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       box-shadow: 0 4px 12px rgba(197, 61, 47, 0.22);
       position: relative; z-index: 1;
     }
-    /* 解説パネル（楷書体強調＋例文と単体意味の対応表示） */
-    .explain-panel {
-      background: #fdf7f5;
-      border: 1.5px solid #e6b8b2;
-      border-radius: 14px;
-      padding: 16px 14px;
-      text-align: left;
-      margin-top: 14px;
-      position: relative; z-index: 1;
+    button.understand-btn {
+      background: var(--matcha) !important;
+      box-shadow: 0 4px 14px rgba(63, 107, 78, 0.26) !important;
+      font-size: 16px !important;
+      padding: 15px !important;
+      margin-top: 16px !important;
+    }
+
+    /* ▼ 全画面・特大解説ビュー（解説時のみ適用される配色・波線） */
+    .explain-screen {
+      text-align: center;
+      position: relative;
+      z-index: 1;
     }
     .explain-badge {
       display: inline-block;
-      background: var(--shu);
-      color: #fff;
+      background: #f6e7d8;
+      color: #b85d19;
+      border: 1px solid #e6c3a5;
       font-size: 12px;
       font-weight: bold;
-      padding: 3px 10px;
+      padding: 4px 12px;
       border-radius: 20px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .explain-hero-word {
       text-align: center;
-      font-size: 38px;
+      font-size: 46px;
+      line-height: 1.25;
       color: var(--ink);
-      padding: 8px 0 12px;
-      margin-bottom: 12px;
-      border-bottom: 1px dashed #dfc9c4;
-      letter-spacing: 0.08em;
+      padding: 10px 0 16px;
+      margin-bottom: 16px;
+      border-bottom: 1.5px dashed var(--border-kinari);
+      letter-spacing: 0.1em;
     }
     .explain-hero-num {
       display: block;
-      font-size: 12px;
+      font-size: 13px;
       color: var(--ink-sub);
-      letter-spacing: 0.12em;
-      margin-bottom: 2px;
+      letter-spacing: 0.14em;
+      margin-bottom: 4px;
       font-family: 'Shippori Mincho', serif !important;
     }
     .explain-ex {
-      background: #fff;
-      border: 1px solid #eadfd6;
-      padding: 11px 12px;
-      border-radius: 10px;
-      margin-bottom: 9px;
+      background: #faf6ee;
+      border: 1px solid var(--border-kinari);
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 11px;
+      text-align: left;
     }
     .explain-ex-kobun {
-      font-size: 18px;
+      font-size: 20px;
+      line-height: 1.85;
       color: var(--ink);
-      margin-bottom: 5px;
+      margin-bottom: 7px;
+    }
+    /* 解説時のみ：()の青下線を消して淡い橙ハイライトにし、*単語*をオレンジの波線に */
+    .explain-screen .hl-phrase {
+      background: rgba(217, 119, 36, 0.14);
+      border-bottom: none;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .explain-screen .explain-ex u {
+      text-decoration-line: underline;
+      text-decoration-style: wavy;
+      text-decoration-color: var(--mikan);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 5px;
+      font-weight: bold;
+      color: var(--ink);
     }
     .explain-ex-trans {
-      font-size: 13.5px;
+      font-size: 14px;
       color: var(--ink-sub);
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      line-height: 1.6;
     }
-    .trans-target {
-      color: var(--shu);
+    .explain-screen .trans-target {
+      color: #c26217;
       font-weight: bold;
     }
     .explain-ex-meaning {
       display: inline-block;
       background: #eef3f8;
       color: var(--ai);
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: bold;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 6px;
     }
-    /* 左右マッチング */
+
+    /* 左右マッチング（形式b：選択時は緑） */
     .match-grid { display: flex; gap: 10px; margin: 14px 0; position: relative; z-index: 1; }
     .match-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .match-btn {
@@ -183,8 +210,18 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       transition: all 0.15s;
     }
     .match-btn.left-word { font-size: 19px; }
-    .match-btn.selected { border-color: var(--shu); background: rgba(197, 61, 47, 0.1); color: var(--shu); }
-    .match-btn.solved { border-color: #c5d9cb; background: #eef5f0; color: #7fa18a; pointer-events: none; }
+    .match-btn.selected {
+      border-color: var(--matcha);
+      background: rgba(63, 107, 78, 0.15);
+      color: var(--matcha);
+      box-shadow: 0 2px 8px rgba(63, 107, 78, 0.16);
+    }
+    .match-btn.solved {
+      border-color: #c5d9cb;
+      background: #eef5f0;
+      color: #7fa18a;
+      pointer-events: none;
+    }
   `;
   document.head.appendChild(style);
 
@@ -265,8 +302,8 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     } catch (e) {}
   }
 
-  // 例文と「単語単体の意味」を対応づけた楷書体解説パネル
-  function buildExplanationHTML(w, headingText) {
+  // 解説のみを画面いっぱいに大きく表示し、「理解した」ボタンでクイズへ戻る
+  function renderExplanationScreen(w, badgeText, buttonLabel, onUnderstand) {
     const exHTML = (w.examples && w.examples.length > 0)
       ? w.examples.map(ex => `
           <div class="explain-ex">
@@ -277,16 +314,20 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         `).join("")
       : `<div class="explain-ex">登録された例文はありません</div>`;
 
-    return `
-      <div class="explain-panel">
-        <div class="explain-badge">${escapeHTML(headingText)}</div>
+    card.innerHTML = `
+      ${CLOUD_SVGS}
+      <div class="explain-screen">
+        <div class="explain-badge">${escapeHTML(badgeText)}</div>
         <div class="explain-hero-word kaisho">
           <span class="explain-hero-num">第${w.number}番</span>
           ${escapeHTML(w.word)}
         </div>
         ${exHTML}
+        <button id="btn-understand" class="understand-btn">${escapeHTML(buttonLabel)}</button>
       </div>
     `;
+    window.scrollTo(0, 0);
+    document.getElementById("btn-understand").onclick = onUnderstand;
   }
 
   function unlockApp() {
@@ -321,7 +362,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         <div class="kobun-box kaisho">${parseKobun(currentEx.kobun)}</div>
         <input type="text" id="ans-a" placeholder="現代語訳を入力" autocomplete="off">
         <button id="btn-a">回答する</button>
-        <div id="feedback-a"></div>
       `;
 
       const inputEl = document.getElementById("ans-a");
@@ -343,189 +383,10 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
           renderQuestionA();
         } else {
           recordResult(currentWord, false);
-          inputEl.disabled = true;
-          btnEl.style.display = "none";
 
           const candidates = validWords.filter(w => w.id !== currentWord.id);
           const penaltyWord = candidates.length > 0
             ? candidates[Math.floor(Math.random() * candidates.length)]
             : currentWord;
 
-          queue.shift();
-          queue.push(currentWord);
-          queue.push(penaltyWord);
-          exIndex = 0;
-
-          document.getElementById("feedback-a").innerHTML = `
-            ${buildExplanationHTML(currentWord, "不正解（追加試練 ＋1語）")}
-            <button id="next-a" style="margin-top:14px;">解説を胸に刻み次へ</button>
-          `;
-          document.getElementById("next-a").onclick = renderQuestionA;
-        }
-      }
-
-      btnEl.onclick = checkA;
-      inputEl.addEventListener("keydown", e => { if (e.key === "Enter") checkA(); });
-    }
-
-    renderQuestionA();
-  }
-
-  // ==========================================
-  // 形式 (b) 単語と意味の左右マッチング（分割＆再テスト）
-  // ==========================================
-  function chunkWords(list) {
-    const chunks = [];
-    let i = 0;
-    while (i < list.length) {
-      const rem = list.length - i;
-      let size = 3;
-      if (rem <= 4) size = rem;
-      else if (rem === 8) size = 4;
-      chunks.push(list.slice(i, i + size));
-      i += size;
-    }
-    return chunks;
-  }
-
-  function startModeB() {
-    let targetWords = shuffle(poolWords);
-    let isRetryPhase = false;
-
-    function runPhase(wordsForPhase) {
-      if (wordsForPhase.length === 0) return unlockApp();
-      const chunks = chunkWords(wordsForPhase);
-      let chunkIdx = 0;
-      const retryMap = new Map();
-
-      function renderChunk() {
-        if (chunkIdx >= chunks.length) {
-          const failedList = Array.from(retryMap.values());
-          if (failedList.length > 0) {
-            isRetryPhase = true;
-            return runPhase(shuffle(failedList));
-          }
-          return unlockApp();
-        }
-
-        const group = chunks[chunkIdx];
-        const leftItems = shuffle(group);
-        const rightItems = shuffle(group);
-        let selectedLeft = null;
-        let selectedRight = null;
-        const solvedIds = new Set();
-
-        function drawGrid(explainHTML = "") {
-          const phaseLabel = isRetryPhase ? "【再試練】誤答した単語を制覇せよ" : `第${chunkIdx + 1}陣 / 全${chunks.length}陣（計${wordsForPhase.length}語）`;
-          card.innerHTML = `
-            ${CLOUD_SVGS}
-            <div class="progress">${phaseLabel}</div>
-            <h2 style="font-size:15px; margin:6px 0 10px;">古文単語と意味を結びつけよ</h2>
-            <div class="match-grid">
-              <div class="match-col" id="col-left">
-                ${leftItems.map(w => `
-                  <div class="match-btn left-word kaisho ${solvedIds.has(w.id) ? "solved" : (selectedLeft === w.id ? "selected" : "")}" data-id="${w.id}">
-                    ${escapeHTML(w.word)}
-                  </div>
-                `).join("")}
-              </div>
-              <div class="match-col" id="col-right">
-                ${rightItems.map(w => `
-                  <div class="match-btn ${solvedIds.has(w.id) ? "solved" : (selectedRight === w.id ? "selected" : "")}" data-id="${w.id}">
-                    ${escapeHTML(getCombinedMeanings(w))}
-                  </div>
-                `).join("")}
-              </div>
-            </div>
-            <div id="feedback-b">${explainHTML}</div>
-          `;
-
-          document.querySelectorAll("#col-left .match-btn").forEach(el => {
-            el.onclick = () => {
-              selectedLeft = el.dataset.id;
-              evaluatePair();
-            };
-          });
-          document.querySelectorAll("#col-right .match-btn").forEach(el => {
-            el.onclick = () => {
-              selectedRight = el.dataset.id;
-              evaluatePair();
-            };
-          });
-        }
-
-        function evaluatePair() {
-          if (!selectedLeft || !selectedRight) {
-            return drawGrid();
-          }
-          if (selectedLeft === selectedRight) {
-            const w = group.find(item => item.id === selectedLeft);
-            if (!retryMap.has(w.id)) recordResult(w, true);
-            solvedIds.add(w.id);
-            selectedLeft = null;
-            selectedRight = null;
-            if (solvedIds.size === group.length) {
-              chunkIdx++;
-              return renderChunk();
-            }
-            drawGrid();
-          } else {
-            const wrongWord = group.find(item => item.id === selectedLeft);
-            recordResult(wrongWord, false);
-            retryMap.set(wrongWord.id, wrongWord);
-            selectedLeft = null;
-            selectedRight = null;
-            drawGrid(buildExplanationHTML(wrongWord, "不一致（後ほど再試練に出題）"));
-          }
-        }
-
-        drawGrid();
-      }
-
-      renderChunk();
-    }
-
-    runPhase(targetWords);
-  }
-
-  // ==========================================
-  // 初期データ取得＆起動
-  // ==========================================
-  async function init() {
-    if (FIREBASE_URL.includes("あなたのURL")) {
-      card.innerHTML = `${CLOUD_SVGS}<h2>初期設定が必要です</h2><p style="font-size:13px; color:var(--shu);">quiz.js の FIREBASE_URL を設定してください。</p>`;
-      return;
-    }
-    try {
-      const res = await fetch(`${FIREBASE_URL}/kobunData.json`);
-      const data = await res.json();
-      if (!data || !data.words || Object.keys(data.words).length === 0) {
-        card.innerHTML = `${CLOUD_SVGS}<h2>単語が未登録です</h2><p style="font-size:13px; color:var(--ink-sub);">先に編集アプリ（admin.html）から古文単語を登録してください。</p><button onclick="window.location.href=TARGET_URL">今回はそのまま開く</button>`;
-        return;
-      }
-      allWords = Object.values(data.words).sort((a, b) => a.number - b.number);
-      settings = Object.assign(settings, data.settings || {});
-
-      if (settings.rangeType === "range") {
-        poolWords = allWords.filter(w => w.number >= settings.start && w.number <= settings.end);
-      } else {
-        poolWords = [...allWords];
-      }
-
-      if (poolWords.length === 0) {
-        card.innerHTML = `${CLOUD_SVGS}<h2>指定範囲に単語がありません</h2><p style="font-size:13px; color:var(--ink-sub);">編集アプリで出題番号の範囲を見直してください。</p>`;
-        return;
-      }
-
-      if (settings.mode === "b") {
-        startModeB();
-      } else {
-        startModeA();
-      }
-    } catch (err) {
-      card.innerHTML = `${CLOUD_SVGS}<h2>通信エラー</h2><p style="font-size:13px; color:var(--ink-sub);">データベースに接続できませんでした。</p>`;
-    }
-  }
-
-  init();
-})();
+          queue.shift
