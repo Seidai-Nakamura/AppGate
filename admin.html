@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="古文単語帳">
+  <title>古文単語 編集・分析アプリ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f1115; color: #f0f2f5; margin: 0; padding: 16px 16px 90px;
+    }
+    h1 { font-size: 20px; margin: 8px 0 16px; text-align: center; color: #06c755; }
+    .card { background: #1c1f26; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 16px; margin: 0 0 12px; color: #fff; }
+    label { display: block; font-size: 12px; color: #9aa0a6; margin: 8px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #323742;
+      background: #13151a; color: #fff; font-size: 15px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: #06c755; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      background: #06c755; color: #fff; font-weight: bold; font-size: 15px;
+      margin-top: 12px; cursor: pointer;
+    }
+    button.secondary { background: #2c313c; color: #e0e0e0; font-size: 13px; padding: 9px; }
+    button.danger { background: #d9383a; font-size: 12px; padding: 6px 10px; width: auto; margin: 0; }
+    .hint { font-size: 11px; color: #8b929e; margin-top: 4px; line-height: 1.4; }
+    
+    /* 単語部屋リスト */
+    .word-item { background: #161920; border: 1px solid #2b303b; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .word-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .word-title { font-weight: bold; font-size: 16px; }
+    .word-num { color: #06c755; margin-right: 6px; font-size: 14px; }
+    .word-meanings { font-size: 13px; color: #b0b7c3; margin-top: 4px; }
+    .room-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #2b303b; display: none; }
+    .room-body.open { display: block; }
+    .ex-box { background: #101217; padding: 10px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+    .ex-trans { color: #8ad8a3; font-size: 13px; margin-top: 4px; }
+    .hl-phrase { background: rgba(6, 199, 85, 0.18); border-bottom: 1px dashed #06c755; padding: 1px 3px; border-radius: 3px; }
+    u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; color: #fff; font-weight: bold; }
+
+    /* 下部ナビゲーション */
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #181b22;
+      border-top: 1px solid #2d323e; display: flex; padding: 8px 0 20px; z-index: 100;
+    }
+    .tab-btn {
+      flex: 1; background: none; margin: 0; padding: 6px; font-size: 12px;
+      color: #8b929e; border-radius: 0;
+    }
+    .tab-btn.active { color: #06c755; font-weight: bold; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* グラフ */
+    .bar-wrap { margin-bottom: 12px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-bg { background: #13151a; height: 10px; border-radius: 5px; overflow: hidden; }
+    .bar-fill { background: #ff5252; height: 100%; border-radius: 5px; }
+    #toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: #06c755; color: #fff; padding: 10px 18px; border-radius: 20px;
+      font-size: 13px; font-weight: bold; display: none; z-index: 200;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast">保存しました</div>
+  <h1>古文単語 編集・分析</h1>
+
+  <!-- タブ1：単語帳（部屋） -->
+  <div id="page-words" class="page active">
+    <div class="card">
+      <h2>＋ 新しい古文単語（部屋）を作成</h2>
+      <div class="row">
+        <div style="max-width: 90px;">
+          <label>番号</label>
+          <input type="number" id="in-num" placeholder="1">
+        </div>
+        <div>
+          <label>古文単語（見出し語）</label>
+          <input type="text" id="in-word" placeholder="例：覚ゆ">
+        </div>
+      </div>
+      <label>全ての意味（間違えた時の解説に表示）</label>
+      <input type="text" id="in-meanings" placeholder="例：①思われる・感じられる ②思い出す ③似ている">
+      <button onclick="addWord()">単語の部屋を作成</button>
+      <button class="secondary" onclick="seedSampleData()">サンプル古文単語を5語自動登録する（テスト用）</button>
+    </div>
+
+    <div class="card">
+      <h2>登録済みの単語部屋（タップで例文を追加）</h2>
+      <div id="word-list">読み込み中...</div>
+    </div>
+  </div>
+
+  <!-- タブ2：出題設定 -->
+  <div id="page-settings" class="page">
+    <div class="card">
+      <h2>① 出題単語の範囲指定</h2>
+      <label>出題モード</label>
+      <select id="set-range-type" onchange="toggleRangeInputs()">
+        <option value="all">すべての登録単語（all）</option>
+        <option value="range">番号で範囲を指定する（例：1 〜 10）</option>
+      </select>
+      <div id="range-inputs" class="row" style="display:none; margin-top:6px;">
+        <div>
+          <label>開始番号</label>
+          <input type="number" id="set-start" value="1">
+        </div>
+        <div>
+          <label>終了番号</label>
+          <input type="number" id="set-end" value="10">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>② 出題方法の指定</h2>
+      <label>クイズ形式</label>
+      <select id="set-mode" onchange="toggleModeInputs()">
+        <option value="a">(a) 例文の現代語訳 記述クイズ</option>
+        <option value="b">(b) 単語と意味の左右マッチング（分割制覇）</option>
+      </select>
+      <div id="mode-a-inputs">
+        <label>出題する単語数（x個：1〜10）</label>
+        <input type="number" id="set-count-a" min="1" max="30" value="3">
+        <div class="hint">※選んだ単語に登録されている全ての例文を訳す必要があります。1問でも間違えるとランダムで別単語が1問追加されます。</div>
+      </div>
+      <div id="mode-b-inputs" style="display:none;">
+        <div class="hint" style="margin-top:8px;">※指定範囲の全単語が左に出るまで、3〜4語ずつ数回に分けて出題します。間違えた単語は最後に再集結して再テストになります。</div>
+      </div>
+      <button onclick="saveSettings()">この出題設定をアプリ2へ反映する</button>
+    </div>
+  </div>
+
+  <!-- タブ3：弱点分析 -->
+  <div id="page-stats" class="page">
+    <div class="card">
+      <h2>間違えやすい単語ランキング・グラフ</h2>
+      <div class="hint" style="margin-bottom:12px;">※LINEやDiscordを開く際のクイズで間違えた記録が自動で集計されます。</div>
+      <div id="stats-list">データなし</div>
+      <button class="secondary" onclick="resetStats()" style="margin-top:16px;">間違い記録をリセットする</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('words', this)">単語帳・部屋</button>
+    <button class="tab-btn" onclick="switchTab('settings', this)">出題設定</button>
+    <button class="tab-btn" onclick="switchTab('stats', this)">弱点分析</button>
+  </div>
+
+  <script>
+    // ▼ ここにFirebase Realtime DatabaseのURLを貼り付けてください（末尾スラッシュなし）
+    const FIREBASE_URL = "https://appgatestrage-default-rtdb.firebaseio.com/";
+
+    let db = {
+      words: {},
+      settings: { rangeType: "all", start: 1, end: 10, mode: "a", countA: 3 }
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2000);
+    }
+
+    function parseKobun(text) {
+      const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const underlined = escaped.replace(/\*(.+?)\*/g, "<u>$1</u>");
+      return underlined.replace(/\((.+?)\)/g, '<span class="hl-phrase">$1</span>');
+    }
+
+    async function loadDB() {
+      if (FIREBASE_URL.includes("あなたのURL")) {
+        document.getElementById("word-list").innerHTML = "<p style='color:#ff5252;'>※コード内の FIREBASE_URL を自分のFirebase URLに書き換えてください。</p>";
+        return;
+      }
+      const res = await fetch(`${FIREBASE_URL}/kobunData.json`);
+      const data = await res.json();
+      if (data) {
+        db.words = data.words || {};
+        db.settings = Object.assign(db.settings, data.settings || {});
+      }
+      renderWords();
+      renderSettings();
+      renderStats();
+    }
+
+    async function saveDB(msg = "保存しました") {
+      await fetch(`${FIREBASE_URL}/kobunData.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(db)
+      });
+      showToast(msg);
+      renderWords();
+      renderStats();
+    }
+
+    async function addWord() {
+      const num = parseInt(document.getElementById("in-num").value, 10);
+      const word = document.getElementById("in-word").value.trim();
+      const meanings = document.getElementById("in-meanings").value.trim();
+      if (!num || !word || !meanings) return alert("番号・単語・意味をすべて入力してください");
+
+      const id = "w_" + Date.now();
+      db.words[id] = { id, number: num, word, meanings, examples: [], wrongCount: 0, correctCount: 0 };
+      document.getElementById("in-num").value = num + 1;
+      document.getElementById("in-word").value = "";
+      document.getElementById("in-meanings").value = "";
+      await saveDB("単語の部屋を作成しました");
+    }
+
+    async function addExample(wordId) {
+      const kobun = document.getElementById(`ex-k-${wordId}`).value.trim();
+      const trans = document.getElementById(`ex-t-${wordId}`).value.trim();
+      if (!kobun || !trans) return alert("短文と現代語訳の両方を入力してください");
+
+      if (!db.words[wordId].examples) db.words[wordId].examples = [];
+      db.words[wordId].examples.push({ kobun, translation: trans });
+      await saveDB("短文を追加しました");
+    }
+
+    async function deleteExample(wordId, idx) {
+      db.words[wordId].examples.splice(idx, 1);
+      await saveDB("短文を削除しました");
+    }
+
+    async function deleteWord(wordId) {
+      if (!confirm("この単語の部屋を削除しますか？")) return;
+      delete db.words[wordId];
+      await saveDB("削除しました");
+    }
+
+    function toggleRoom(wordId) {
+      document.getElementById(`room-${wordId}`).classList.toggle("open");
+    }
+
+    function renderWords() {
+      const listEl = document.getElementById("word-list");
+      const arr = Object.values(db.words).sort((a, b) => a.number - b.number);
+      if (arr.length === 0) {
+        listEl.innerHTML = "<p class='hint'>まだ単語が登録されていません。上のフォームから追加してください。</p>";
+        return;
+      }
+      listEl.innerHTML = arr.map(w => {
+        const exList = (w.examples || []).map((ex, i) => `
+          <div class="ex-box">
+            <div>${parseKobun(ex.kobun)}</div>
+            <div class="ex-trans">訳：${ex.translation}
+              <span style="float:right; color:#ff6b6b; cursor:pointer;" onclick="deleteExample('${w.id}', ${i})">[削除]</span>
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="word-item">
+            <div class="word-header" onclick="toggleRoom('${w.id}')">
+              <div>
+                <span class="word-num">#${w.number}</span>
+                <span class="word-title">${w.word}</span>
+                <span class="hint">（例文 ${(w.examples || []).length}件）</span>
+              </div>
+              <span style="color:#06c755; font-size:13px;">▼ 開く</span>
+            </div>
+            <div class="word-meanings">${w.meanings}</div>
+            <div class="room-body" id="room-${w.id}">
+              ${exList || "<p class='hint'>例文がまだありません。</p>"}
+              <label>＋ 短文を追加（下線は *単語*、訳す範囲は ( ) で囲む）</label>
+              <input type="text" id="ex-k-${w.id}" placeholder="例：ただいま(*おぼえ*たる)">
+              <label>その( )部分の現代語訳（複数正解は / で区切る）</label>
+              <input type="text" id="ex-t-${w.id}" placeholder="例：覚えている">
+              <div class="row" style="margin-top:8px; align-items:center;">
+                <button onclick="addExample('${w.id}')" style="margin:0;">短文を追加</button>
+                <button class="danger" onclick="deleteWord('${w.id}')">部屋削除</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleRangeInputs() {
+      const isRange = document.getElementById("set-range-type").value === "range";
+      document.getElementById("range-inputs").style.display = isRange ? "flex" : "none";
+    }
+
+    function toggleModeInputs() {
+      const mode = document.getElementById("set-mode").value;
+      document.getElementById("mode-a-inputs").style.display = mode === "a" ? "block" : "none";
+      document.getElementById("mode-b-inputs").style.display = mode === "b" ? "block" : "none";
+    }
+
+    function renderSettings() {
+      document.getElementById("set-range-type").value = db.settings.rangeType || "all";
+      document.getElementById("set-start").value = db.settings.start || 1;
+      document.getElementById("set-end").value = db.settings.end || 10;
+      document.getElementById("set-mode").value = db.settings.mode || "a";
+      document.getElementById("set-count-a").value = db.settings.countA || 3;
+      toggleRangeInputs();
+      toggleModeInputs();
+    }
+
+    async function saveSettings() {
+      db.settings = {
+        rangeType: document.getElementById("set-range-type").value,
+        start: parseInt(document.getElementById("set-start").value, 10) || 1,
+        end: parseInt(document.getElementById("set-end").value, 10) || 10,
+        mode: document.getElementById("set-mode").value,
+        countA: parseInt(document.getElementById("set-count-a").value, 10) || 3
+      };
+      await saveDB("出題設定を保存しました");
+    }
+
+    function renderStats() {
+      const statsEl = document.getElementById("stats-list");
+      const arr = Object.values(db.words)
+        .filter(w => (w.wrongCount || 0) > 0 || (w.correctCount || 0) > 0)
+        .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0));
+
+      if (arr.length === 0) {
+        statsEl.innerHTML = "<p class='hint'>まだクイズの解答履歴がありません。</p>";
+        return;
+      }
+      const maxWrong = Math.max(...arr.map(w => w.wrongCount || 0), 1);
+      statsEl.innerHTML = arr.map((w, idx) => {
+        const wrong = w.wrongCount || 0;
+        const correct = w.correctCount || 0;
+        const total = wrong + correct;
+        const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+        const pct = Math.round((wrong / maxWrong) * 100);
+        return `
+          <div class="bar-wrap">
+            <div class="bar-label">
+              <span><strong>${idx + 1}位</strong> #${w.number} ${w.word}</span>
+              <span style="color:#ff7b7b;">ミス ${wrong}回（正答率 ${rate}%）</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function resetStats() {
+      if (!confirm("すべての間違い回数・正答率ログを0にリセットしますか？")) return;
+      Object.values(db.words).forEach(w => { w.wrongCount = 0; w.correctCount = 0; });
+      await saveDB("記録をリセットしました");
+    }
+
+    async function seedSampleData() {
+      const samples = [
+        { number: 1, word: "覚ゆ", meanings: "①思われる・感じられる ②思い出す ③似ている", examples: [
+          { kobun: "ただいま(*おぼえ*たる)", translation: "覚えている" },
+          { kobun: "昔の人の袖の香ぞ(*おぼゆる*)", translation: "思い出される" }
+        ]},
+        { number: 2, word: "驚く", meanings: "①目が覚める ②はっと気づく", examples: [
+          { kobun: "風の音にぞ(*おどろかれ*ぬる)", translation: "はっと気づかされた" }
+        ]},
+        { number: 3, word: "ゆかし", meanings: "①見たい・聞きたい・知りたい ②心が惹かれる", examples: [
+          { kobun: "いかなる人ならむと(*ゆかしく*て)", translation: "知りたくて" }
+        ]},
+        { number: 4, word: "あさまし", meanings: "①驚きあきれるほどだ ②情けない・嘆かわしい", examples: [
+          { kobun: "あまりに(*あさましく*)て物も言はれず", translation: "驚きあきれて" }
+        ]},
+        { number: 5, word: "ありがたし", meanings: "①めったにない・珍しい ②すばらしい", examples: [
+          { kobun: "世に(*ありがたき*)ほどの容貌なり", translation: "めったにない" }
+        ]}
+      ];
+      samples.forEach((s, i) => {
+        const id = "w_sample_" + (Date.now() + i);
+        db.words[id] = { id, ...s, wrongCount: 0, correctCount: 0 };
+      });
+      await saveDB("サンプル5語を登録しました");
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("page-" + name).classList.add("active");
+      btn.classList.add("active");
+      if (name === "stats") renderStats();
+    }
+
+    loadDB();
+  </script>
+</body>
+</html>
