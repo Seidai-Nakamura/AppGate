@@ -1,3 +1,4 @@
+// ▼ ここにFirebase Realtime DatabaseのURLを貼り付けてください（末尾スラッシュなし）
 const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 (function () {
@@ -389,4 +390,189 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
             ? candidates[Math.floor(Math.random() * candidates.length)]
             : currentWord;
 
-          queue.shift
+          queue.shift();
+          queue.push(currentWord);
+          queue.push(penaltyWord);
+          exIndex = 0;
+
+          // クイズ画面を消して解説のみを大きく表示
+          renderExplanationScreen(
+            currentWord,
+            "誤答 ・ 追加試練 ＋1語",
+            "理解した・次の問題へ",
+            renderQuestionA
+          );
+        }
+      }
+
+      btnEl.onclick = checkA;
+      inputEl.addEventListener("keydown", e => { if (e.key === "Enter") checkA(); });
+    }
+
+    renderQuestionA();
+  }
+
+  // ==========================================
+  // 形式 (b) 単語と意味の左右マッチング（分割＆再テスト）
+  // ==========================================
+  function chunkWords(list) {
+    const chunks = [];
+    let i = 0;
+    while (i < list.length) {
+      const rem = list.length - i;
+      let size = 3;
+      if (rem <= 4) size = rem;
+      else if (rem === 8) size = 4;
+      chunks.push(list.slice(i, i + size));
+      i += size;
+    }
+    return chunks;
+  }
+
+  function startModeB() {
+    let targetWords = shuffle(poolWords);
+    let isRetryPhase = false;
+
+    function runPhase(wordsForPhase) {
+      if (wordsForPhase.length === 0) return unlockApp();
+      const chunks = chunkWords(wordsForPhase);
+      let chunkIdx = 0;
+      const retryMap = new Map();
+
+      function renderChunk() {
+        if (chunkIdx >= chunks.length) {
+          const failedList = Array.from(retryMap.values());
+          if (failedList.length > 0) {
+            isRetryPhase = true;
+            return runPhase(shuffle(failedList));
+          }
+          return unlockApp();
+        }
+
+        const group = chunks[chunkIdx];
+        const leftItems = shuffle(group);
+        const rightItems = shuffle(group);
+        let selectedLeft = null;
+        let selectedRight = null;
+        const solvedIds = new Set();
+
+        function drawGrid() {
+          const phaseLabel = isRetryPhase ? "【再試練】誤答した単語を制覇せよ" : `第${chunkIdx + 1}陣 / 全${chunks.length}陣（計${wordsForPhase.length}語）`;
+          card.innerHTML = `
+            ${CLOUD_SVGS}
+            <div class="progress">${phaseLabel}</div>
+            <h2 style="font-size:15px; margin:6px 0 10px;">古文単語と意味を結びつけよ</h2>
+            <div class="match-grid">
+              <div class="match-col" id="col-left">
+                ${leftItems.map(w => `
+                  <div class="match-btn left-word kaisho ${solvedIds.has(w.id) ? "solved" : (selectedLeft === w.id ? "selected" : "")}" data-id="${w.id}">
+                    ${escapeHTML(w.word)}
+                  </div>
+                `).join("")}
+              </div>
+              <div class="match-col" id="col-right">
+                ${rightItems.map(w => `
+                  <div class="match-btn ${solvedIds.has(w.id) ? "solved" : (selectedRight === w.id ? "selected" : "")}" data-id="${w.id}">
+                    ${escapeHTML(getCombinedMeanings(w))}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `;
+
+          document.querySelectorAll("#col-left .match-btn").forEach(el => {
+            el.onclick = () => {
+              selectedLeft = el.dataset.id;
+              evaluatePair();
+            };
+          });
+          document.querySelectorAll("#col-right .match-btn").forEach(el => {
+            el.onclick = () => {
+              selectedRight = el.dataset.id;
+              evaluatePair();
+            };
+          });
+        }
+
+        function evaluatePair() {
+          if (!selectedLeft || !selectedRight) {
+            return drawGrid();
+          }
+          if (selectedLeft === selectedRight) {
+            const w = group.find(item => item.id === selectedLeft);
+            if (!retryMap.has(w.id)) recordResult(w, true);
+            solvedIds.add(w.id);
+            selectedLeft = null;
+            selectedRight = null;
+            if (solvedIds.size === group.length) {
+              chunkIdx++;
+              return renderChunk();
+            }
+            drawGrid();
+          } else {
+            const wrongWord = group.find(item => item.id === selectedLeft);
+            recordResult(wrongWord, false);
+            retryMap.set(wrongWord.id, wrongWord);
+            selectedLeft = null;
+            selectedRight = null;
+
+            // クイズ画面を消して解説のみを大きく表示し、「理解した」で戻る
+            renderExplanationScreen(
+              wrongWord,
+              "不一致 ・ 後ほど再試練に出題",
+              "理解した・クイズに戻る",
+              drawGrid
+            );
+          }
+        }
+
+        drawGrid();
+      }
+
+      renderChunk();
+    }
+
+    runPhase(targetWords);
+  }
+
+  // ==========================================
+  // 初期データ取得＆起動
+  // ==========================================
+  async function init() {
+    if (FIREBASE_URL.includes("あなたのURL")) {
+      card.innerHTML = `${CLOUD_SVGS}<h2>初期設定が必要です</h2><p style="font-size:13px; color:var(--shu);">quiz.js の FIREBASE_URL を設定してください。</p>`;
+      return;
+    }
+    try {
+      const res = await fetch(`${FIREBASE_URL}/kobunData.json`);
+      const data = await res.json();
+      if (!data || !data.words || Object.keys(data.words).length === 0) {
+        card.innerHTML = `${CLOUD_SVGS}<h2>単語が未登録です</h2><p style="font-size:13px; color:var(--ink-sub);">先に編集アプリ（admin.html）から古文単語を登録してください。</p><button onclick="window.location.href=TARGET_URL">今回はそのまま開く</button>`;
+        return;
+      }
+      allWords = Object.values(data.words).sort((a, b) => a.number - b.number);
+      settings = Object.assign(settings, data.settings || {});
+
+      if (settings.rangeType === "range") {
+        poolWords = allWords.filter(w => w.number >= settings.start && w.number <= settings.end);
+      } else {
+        poolWords = [...allWords];
+      }
+
+      if (poolWords.length === 0) {
+        card.innerHTML = `${CLOUD_SVGS}<h2>指定範囲に単語がありません</h2><p style="font-size:13px; color:var(--ink-sub);">編集アプリで出題番号の範囲を見直してください。</p>`;
+        return;
+      }
+
+      if (settings.mode === "b") {
+        startModeB();
+      } else {
+        startModeA();
+      }
+    } catch (err) {
+      card.innerHTML = `${CLOUD_SVGS}<h2>通信エラー</h2><p style="font-size:13px; color:var(--ink-sub);">データベースに接続できませんでした。</p>`;
+    }
+  }
+
+  init();
+})();
