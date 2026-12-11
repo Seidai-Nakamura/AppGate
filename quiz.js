@@ -2,13 +2,11 @@
 const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 (function () {
-  // 楷書体・明朝体フォントを読み込み
   const fontLink = document.createElement("link");
   fontLink.rel = "stylesheet";
   fontLink.href = "https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Shippori+Mincho:wght@500;700&display=swap";
   document.head.appendChild(fontLink);
 
-  // 和風・明るい和紙UIで全体をオーバーライド
   const style = document.createElement("style");
   style.textContent = `
     :root {
@@ -33,6 +31,13 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     .kaisho {
       font-family: 'Klee One', 'YuKyokasho', 'Hiragino Mincho ProN', serif !important;
       font-weight: 600 !important;
+    }
+    ruby { ruby-align: center; }
+    rt {
+      font-size: 0.55em;
+      color: var(--ink-sub);
+      font-weight: normal;
+      letter-spacing: 0.02em;
     }
     .app-card {
       background: var(--card-bg) !important;
@@ -70,25 +75,18 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       padding: 22px 14px;
       border-radius: 14px;
       font-size: 23px;
-      line-height: 1.8;
+      line-height: 2.1;
       margin-bottom: 16px;
       color: var(--ink);
       position: relative; z-index: 1;
     }
-    .hl-phrase {
+    /* クイズ画面の [ ] 強調 */
+    .quiz-target {
       background: rgba(40, 75, 122, 0.12);
-      border-bottom: 2px dashed var(--ai);
-      padding: 2px 5px;
+      border-bottom: 2px solid var(--ai);
+      padding: 2px 6px;
       border-radius: 5px;
-    }
-    .kobun-box u {
-      text-decoration-line: underline;
-      text-decoration-style: solid;
-      text-decoration-color: var(--shu);
-      text-decoration-thickness: 2.5px;
-      text-underline-offset: 5px;
       font-weight: bold;
-      color: var(--ink);
     }
     input {
       background: #fbf9f4 !important;
@@ -116,7 +114,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       margin-top: 16px !important;
     }
 
-    /* ▼ 全画面・特大解説ビュー（解説時のみ適用される配色・波線） */
+    /* 全画面・特大解説ビュー */
     .explain-screen {
       text-align: center;
       position: relative;
@@ -133,15 +131,10 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       border-radius: 20px;
       margin-bottom: 10px;
     }
-    .explain-hero-word {
-      text-align: center;
-      font-size: 46px;
-      line-height: 1.25;
-      color: var(--ink);
-      padding: 10px 0 16px;
+    .explain-hero-wrap {
+      padding: 8px 0 16px;
       margin-bottom: 16px;
       border-bottom: 1.5px dashed var(--border-kinari);
-      letter-spacing: 0.1em;
     }
     .explain-hero-num {
       display: block;
@@ -150,6 +143,21 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       letter-spacing: 0.14em;
       margin-bottom: 4px;
       font-family: 'Shippori Mincho', serif !important;
+    }
+    .explain-hero-word {
+      text-align: center;
+      font-size: 44px;
+      line-height: 1.45;
+      color: var(--ink);
+      letter-spacing: 0.08em;
+    }
+    .explain-hero-kanji {
+      font-size: 14.5px;
+      color: var(--ink-sub);
+      margin-top: 2px;
+      letter-spacing: 0.06em;
+      font-family: 'Shippori Mincho', serif !important;
+      font-weight: bold;
     }
     .explain-ex {
       background: #faf6ee;
@@ -161,23 +169,20 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     }
     .explain-ex-kobun {
       font-size: 20px;
-      line-height: 1.85;
+      line-height: 2.05;
       color: var(--ink);
       margin-bottom: 7px;
     }
-    /* 解説時のみ：()の青下線を消して淡い橙ハイライトにし、*単語*をオレンジの波線に */
-    .explain-screen .hl-phrase {
+    /* 解説画面の [ ] 強調（オレンジ波線＋淡い橙ハイライト） */
+    .explain-target {
       background: rgba(217, 119, 36, 0.14);
-      border-bottom: none;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .explain-screen .explain-ex u {
       text-decoration-line: underline;
       text-decoration-style: wavy;
       text-decoration-color: var(--mikan);
       text-decoration-thickness: 2px;
       text-underline-offset: 5px;
+      padding: 2px 6px;
+      border-radius: 6px;
       font-weight: bold;
       color: var(--ink);
     }
@@ -185,7 +190,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       font-size: 14px;
       color: var(--ink-sub);
       margin-bottom: 8px;
-      line-height: 1.6;
+      line-height: 1.85;
     }
     .explain-screen .trans-target {
       color: #c26217;
@@ -199,18 +204,26 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       font-weight: bold;
       padding: 4px 10px;
       border-radius: 6px;
+      line-height: 1.7;
     }
 
-    /* 左右マッチング（形式b：選択時は緑） */
+    /* 左右マッチング（選択時は抹茶グリーン） */
     .match-grid { display: flex; gap: 10px; margin: 14px 0; position: relative; z-index: 1; }
     .match-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .match-btn {
       background: #faf6ee; color: var(--ink); border: 1.5px solid var(--border-kinari);
-      border-radius: 12px; padding: 12px 8px; font-size: 14px; font-weight: bold; min-height: 58px;
-      display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
-      transition: all 0.15s;
+      border-radius: 12px; padding: 12px 8px; font-size: 14px; font-weight: bold; min-height: 62px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+      transition: all 0.15s; line-height: 1.75;
     }
-    .match-btn.left-word { font-size: 19px; }
+    .match-btn.left-word { font-size: 19px; line-height: 1.4; }
+    .match-kanji-sub {
+      font-size: 11px;
+      color: var(--ink-sub);
+      font-family: 'Shippori Mincho', serif !important;
+      font-weight: normal;
+      margin-top: 2px;
+    }
     .match-btn.selected {
       border-color: var(--matcha);
       background: rgba(63, 107, 78, 0.15);
@@ -241,44 +254,93 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
   const CIRCLE_NUMS = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮"];
   let allWords = [];
   let poolWords = [];
-  let settings = { rangeType: "all", start: 1, end: 10, mode: "a", countA: 3 };
+  let settings = {
+    rangeType: "all",
+    start: 1,
+    end: 10,
+    categoryFilter: "all",
+    weakPriority: false,
+    mode: "a",
+    countA: 3
+  };
 
   function escapeHTML(str) {
-    return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return (str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
-  function parseKobun(text) {
-    const escaped = escapeHTML(text);
-    const underlined = escaped.replace(/[\*＊](.+?)[\*＊]/g, "<u>$1</u>");
-    return underlined.replace(/[\(（](.+?)[\)）]/g, '<span class="hl-phrase">$1</span>');
+  function applyRuby(escapedStr) {
+    return escapedStr.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "<ruby>$1<rt>$2</rt></ruby>");
   }
 
-  // クイズ(a)の採点用：現代語訳の ( ) 内だけを抽出する（周囲の文は出さない）
-  function extractTargetTranslation(text) {
-    const matches = [...(text || "").matchAll(/[\(（](.+?)[\)）]/g)];
-    if (matches.length > 0) {
-      return matches.map(m => m[1]).join("");
+  function renderRichText(text) {
+    return applyRuby(escapeHTML(text));
+  }
+
+  function parseWordEntry(rawWord) {
+    const str = (rawWord || "").trim();
+    const idx = str.search(/[:：]/);
+    if (idx === -1) {
+      return { head: str, kanjis: [] };
     }
-    return text || "";
+    const head = str.slice(0, idx).trim();
+    const rest = str.slice(idx + 1).trim();
+    const kanjis = rest ? rest.split(/[,，、]/).map(s => s.trim()).filter(Boolean) : [];
+    return { head, kanjis };
   }
 
-  // 解説表示用：現代語訳の周囲の文も含めつつ ( ) を強調表示する
+  // クイズ(a)出題用（[ ] のみを強調、() はただの文字）
+  function parseKobunQuiz(text) {
+    const withRuby = applyRuby(escapeHTML(text));
+    return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="quiz-target">$1</span>');
+  }
+
+  // 解説用（[ ] のみをオレンジ波線＋淡い橙ハイライト、() はただの文字）
+  function parseKobunExplain(text) {
+    const withRuby = applyRuby(escapeHTML(text));
+    return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="explain-target">$1</span>');
+  }
+
+  // 解説の全文訳表示用（[ ] のみを強調、() はただの文字）
   function formatFullTranslation(text) {
-    const escaped = escapeHTML(text);
-    return escaped.replace(/[\(（](.+?)[\)）]/g, '<span class="trans-target">【$1】</span>');
+    const withRuby = applyRuby(escapeHTML(text));
+    return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="trans-target">【$1】</span>');
   }
 
-  // 例文ごとの「単語単体の意味」を自動連結
-  function getCombinedMeanings(w) {
+  // クイズ(a)の採点用正解リスト生成（[ ] 内のみ抽出。旧カッコ互換は廃止）
+  function extractAcceptedAnswers(text) {
+    const str = text || "";
+    const bracketMatches = [...str.matchAll(/[\[［]([^\]］]+)[\]］]/g)];
+    const rawTarget = bracketMatches.map(m => m[1]).join("");
+    if (!rawTarget) return [];
+
+    const candidates = new Set();
+    rawTarget.split(/[/／]/).forEach(part => {
+      const clean = part.trim().replace(/[。．、，\s]/g, "");
+      if (!clean) return;
+      const kanjiVer = clean.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "$1");
+      const kanaVer = clean.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "$2");
+      candidates.add(kanjiVer);
+      candidates.add(kanaVer);
+    });
+    return Array.from(candidates);
+  }
+
+  // 単体意味の自動連結HTML
+  function getCombinedMeaningsHTML(w) {
     const exs = w.examples || [];
     const unique = [];
     exs.forEach(ex => {
       const m = (ex.wordMeaning || "").trim();
       if (m && !unique.includes(m)) unique.push(m);
     });
-    if (unique.length === 0) return w.meanings || "（意味未設定）";
-    if (unique.length === 1) return unique[0];
-    return unique.map((m, i) => `${CIRCLE_NUMS[i] || `(${i+1})`}${m}`).join("　");
+    if (unique.length === 0) return w.meanings ? renderRichText(w.meanings) : "（意味未設定）";
+    if (unique.length === 1) return renderRichText(unique[0]);
+    return unique.map((m, i) => `${CIRCLE_NUMS[i] || `(${i+1})`}${renderRichText(m)}`).join("　");
   }
 
   function shuffle(arr) {
@@ -288,6 +350,19 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
+  }
+
+  // 出題リストの選出（苦手優先スイッチ対応）
+  function pickWords(list, limit = list.length) {
+    if (!settings.weakPriority) {
+      return shuffle(list).slice(0, limit);
+    }
+    const weighted = [...list].sort((a, b) => {
+      const scoreA = (a.wrongCount || 0) * 2 - (a.correctCount || 0) * 0.5 + (Math.random() * 1.5);
+      const scoreB = (b.wrongCount || 0) * 2 - (b.correctCount || 0) * 0.5 + (Math.random() * 1.5);
+      return scoreB - scoreA;
+    });
+    return shuffle(weighted.slice(0, limit));
   }
 
   async function recordResult(wordObj, isCorrect) {
@@ -303,14 +378,20 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     } catch (e) {}
   }
 
-  // 解説のみを画面いっぱいに大きく表示し、「理解した」ボタンでクイズへ戻る
+  // 不正解時の全画面・特大解説ビュー
   function renderExplanationScreen(w, badgeText, buttonLabel, onUnderstand) {
+    const parsed = parseWordEntry(w.word);
+    const cat = (w.category || "").trim();
+    const kanjiHTML = parsed.kanjis.length > 0
+      ? `<div class="explain-hero-kanji">${parsed.kanjis.map((k, i) => `${i + 1}.${renderRichText(k)}`).join("　")}</div>`
+      : "";
+
     const exHTML = (w.examples && w.examples.length > 0)
       ? w.examples.map(ex => `
           <div class="explain-ex">
-            <div class="explain-ex-kobun kaisho">${parseKobun(ex.kobun)}</div>
+            <div class="explain-ex-kobun kaisho">${parseKobunExplain(ex.kobun)}</div>
             <div class="explain-ex-trans">全訳：${formatFullTranslation(ex.translation)}</div>
-            <div class="explain-ex-meaning">この文での単語の意味：${escapeHTML(ex.wordMeaning || w.meanings || "未設定")}</div>
+            <div class="explain-ex-meaning">この文での単語の意味：${renderRichText(ex.wordMeaning || w.meanings || "未設定")}</div>
           </div>
         `).join("")
       : `<div class="explain-ex">登録された例文はありません</div>`;
@@ -319,9 +400,10 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       ${CLOUD_SVGS}
       <div class="explain-screen">
         <div class="explain-badge">${escapeHTML(badgeText)}</div>
-        <div class="explain-hero-word kaisho">
-          <span class="explain-hero-num">第${w.number}番</span>
-          ${escapeHTML(w.word)}
+        <div class="explain-hero-wrap">
+          <span class="explain-hero-num">第${w.number}番${cat ? ` ・ ${escapeHTML(cat)}` : ""}</span>
+          <div class="explain-hero-word kaisho">${renderRichText(parsed.head)}</div>
+          ${kanjiHTML}
         </div>
         ${exHTML}
         <button id="btn-understand" class="understand-btn">${escapeHTML(buttonLabel)}</button>
@@ -337,30 +419,35 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
   }
 
   // ==========================================
-  // 形式 (a) 例文の現代語訳 記述クイズ（周辺訳は非表示）
+  // 形式 (a) 例文の現代語訳 記述クイズ
   // ==========================================
   function startModeA() {
-    const validWords = poolWords.filter(w => w.examples && w.examples.length > 0);
+    const validWords = poolWords.filter(w => {
+      if (!w.examples || w.examples.length === 0) return false;
+      return w.examples.some(ex => extractAcceptedAnswers(ex.translation).length > 0);
+    });
+
     if (validWords.length === 0) {
-      card.innerHTML = `${CLOUD_SVGS}<h2>出題できる例文がありません</h2><p style="font-size:13px; color:var(--ink-sub);">編集アプリで単語の部屋を開き、短文を追加してください。</p><button onclick="window.location.href=TARGET_URL">今回はそのまま開く</button>`;
+      card.innerHTML = `${CLOUD_SVGS}<h2>出題できる例文がありません</h2><p style="font-size:13px; color:var(--ink-sub);">編集アプリで現代語訳の問う部分を <strong>[ ]</strong> で囲んで登録してください。</p><button onclick="window.location.href=TARGET_URL">今回はそのまま開く</button>`;
       return;
     }
 
     const count = Math.min(settings.countA || 3, validWords.length);
-    let queue = shuffle(validWords).slice(0, count);
+    let queue = pickWords(validWords, count);
     let exIndex = 0;
 
     function renderQuestionA() {
       if (queue.length === 0) return unlockApp();
       const currentWord = queue[0];
-      const currentEx = currentWord.examples[exIndex];
-      const targetAnsRaw = extractTargetTranslation(currentEx.translation);
+      const validExs = currentWord.examples.filter(ex => extractAcceptedAnswers(ex.translation).length > 0);
+      const currentEx = validExs[exIndex];
+      const acceptedAnswers = extractAcceptedAnswers(currentEx.translation);
 
       card.innerHTML = `
         ${CLOUD_SVGS}
-        <div class="progress">残り ${queue.length}語（例文 ${exIndex + 1} / ${currentWord.examples.length}）</div>
+        <div class="progress">残り ${queue.length}語（例文 ${exIndex + 1} / ${validExs.length}）</div>
         <h2 style="font-size:16px; margin:8px 0 14px;">囲み部分の現代語訳を記述せよ</h2>
-        <div class="kobun-box kaisho">${parseKobun(currentEx.kobun)}</div>
+        <div class="kobun-box kaisho">${parseKobunQuiz(currentEx.kobun)}</div>
         <input type="text" id="ans-a" placeholder="現代語訳を入力" autocomplete="off">
         <button id="btn-a">回答する</button>
       `;
@@ -372,11 +459,10 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       function checkA() {
         const userAns = inputEl.value.trim().replace(/[。．、，\s]/g, "");
         if (!userAns) return;
-        const accepted = targetAnsRaw.split(/[/／]/).map(s => s.trim().replace(/[。．、，\s]/g, ""));
 
-        if (accepted.includes(userAns)) {
+        if (acceptedAnswers.includes(userAns)) {
           exIndex++;
-          if (exIndex >= currentWord.examples.length) {
+          if (exIndex >= validExs.length) {
             recordResult(currentWord, true);
             queue.shift();
             exIndex = 0;
@@ -395,7 +481,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
           queue.push(penaltyWord);
           exIndex = 0;
 
-          // クイズ画面を消して解説のみを大きく表示
           renderExplanationScreen(
             currentWord,
             "誤答 ・ 追加試練 ＋1語",
@@ -430,7 +515,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
   }
 
   function startModeB() {
-    let targetWords = shuffle(poolWords);
+    let targetWords = pickWords(poolWords, poolWords.length);
     let isRetryPhase = false;
 
     function runPhase(wordsForPhase) {
@@ -464,16 +549,23 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
             <h2 style="font-size:15px; margin:6px 0 10px;">古文単語と意味を結びつけよ</h2>
             <div class="match-grid">
               <div class="match-col" id="col-left">
-                ${leftItems.map(w => `
-                  <div class="match-btn left-word kaisho ${solvedIds.has(w.id) ? "solved" : (selectedLeft === w.id ? "selected" : "")}" data-id="${w.id}">
-                    ${escapeHTML(w.word)}
-                  </div>
-                `).join("")}
+                ${leftItems.map(w => {
+                  const parsed = parseWordEntry(w.word);
+                  const kanjiSub = parsed.kanjis.length > 0
+                    ? `<span class="match-kanji-sub">${parsed.kanjis.map((k, i) => `${i+1}.${renderRichText(k)}`).join(" ")}</span>`
+                    : "";
+                  return `
+                    <div class="match-btn left-word kaisho ${solvedIds.has(w.id) ? "solved" : (selectedLeft === w.id ? "selected" : "")}" data-id="${w.id}">
+                      <span>${renderRichText(parsed.head)}</span>
+                      ${kanjiSub}
+                    </div>
+                  `;
+                }).join("")}
               </div>
               <div class="match-col" id="col-right">
                 ${rightItems.map(w => `
                   <div class="match-btn ${solvedIds.has(w.id) ? "solved" : (selectedRight === w.id ? "selected" : "")}" data-id="${w.id}">
-                    ${escapeHTML(getCombinedMeanings(w))}
+                    <span>${getCombinedMeaningsHTML(w)}</span>
                   </div>
                 `).join("")}
               </div>
@@ -516,7 +608,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
             selectedLeft = null;
             selectedRight = null;
 
-            // クイズ画面を消して解説のみを大きく表示し、「理解した」で戻る
             renderExplanationScreen(
               wrongWord,
               "不一致 ・ 後ほど再試練に出題",
@@ -550,17 +641,20 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         card.innerHTML = `${CLOUD_SVGS}<h2>単語が未登録です</h2><p style="font-size:13px; color:var(--ink-sub);">先に編集アプリ（admin.html）から古文単語を登録してください。</p><button onclick="window.location.href=TARGET_URL">今回はそのまま開く</button>`;
         return;
       }
-      allWords = Object.values(data.words).sort((a, b) => a.number - b.number);
+      allWords = Object.values(data.words).sort((a, b) => Number(a.number) - Number(b.number));
       settings = Object.assign(settings, data.settings || {});
 
+      let filtered = [...allWords];
       if (settings.rangeType === "range") {
-        poolWords = allWords.filter(w => w.number >= settings.start && w.number <= settings.end);
-      } else {
-        poolWords = [...allWords];
+        filtered = filtered.filter(w => Number(w.number) >= settings.start && Number(w.number) <= settings.end);
       }
+      if (settings.categoryFilter && settings.categoryFilter !== "all") {
+        filtered = filtered.filter(w => (w.category || "").trim() === settings.categoryFilter);
+      }
+      poolWords = filtered;
 
       if (poolWords.length === 0) {
-        card.innerHTML = `${CLOUD_SVGS}<h2>指定範囲に単語がありません</h2><p style="font-size:13px; color:var(--ink-sub);">編集アプリで出題番号の範囲を見直してください。</p>`;
+        card.innerHTML = `${CLOUD_SVGS}<h2>条件に合う単語がありません</h2><p style="font-size:13px; color:var(--ink-sub);">編集アプリで出題範囲や品詞の指定を見直してください。</p><button onclick="window.location.href=TARGET_URL">今回はそのまま開く</button>`;
         return;
       }
 
