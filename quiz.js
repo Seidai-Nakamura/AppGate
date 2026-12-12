@@ -62,7 +62,19 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     .progress {
       color: var(--shu) !important;
       font-size: 13px !important;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
+      position: relative; z-index: 1;
+    }
+    .ai-reason-tag {
+      display: inline-block;
+      background: #eef3f8;
+      color: var(--ai);
+      border: 1px solid #c9d8e8;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 9px;
+      border-radius: 12px;
+      margin-top: 6px;
       position: relative; z-index: 1;
     }
     h2 {
@@ -80,7 +92,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       color: var(--ink);
       position: relative; z-index: 1;
     }
-    /* クイズ画面の [ ] 強調 */
     .quiz-target {
       background: rgba(40, 75, 122, 0.12);
       border-bottom: 2px solid var(--ai);
@@ -173,7 +184,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       color: var(--ink);
       margin-bottom: 7px;
     }
-    /* 解説画面の [ ] 強調（オレンジ波線＋淡い橙ハイライト） */
     .explain-target {
       background: rgba(217, 119, 36, 0.14);
       text-decoration-line: underline;
@@ -207,7 +217,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       line-height: 1.7;
     }
 
-    /* 左右マッチング（選択時は抹茶グリーン） */
+    /* 左右マッチング */
     .match-grid { display: flex; gap: 10px; margin: 14px 0; position: relative; z-index: 1; }
     .match-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .match-btn {
@@ -258,8 +268,9 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     rangeType: "all",
     start: 1,
     end: 10,
+    customRange: "",
     categoryFilter: "all",
-    weakPriority: false,
+    weakPriority: true,
     mode: "a",
     countA: 3
   };
@@ -293,25 +304,22 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     return { head, kanjis };
   }
 
-  // クイズ(a)出題用（[ ] のみを強調、() はただの文字）
   function parseKobunQuiz(text) {
     const withRuby = applyRuby(escapeHTML(text));
     return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="quiz-target">$1</span>');
   }
 
-  // 解説用（[ ] のみをオレンジ波線＋淡い橙ハイライト、() はただの文字）
   function parseKobunExplain(text) {
     const withRuby = applyRuby(escapeHTML(text));
     return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="explain-target">$1</span>');
   }
 
-  // 解説の全文訳表示用（[ ] のみを強調、() はただの文字）
   function formatFullTranslation(text) {
     const withRuby = applyRuby(escapeHTML(text));
     return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="trans-target">【$1】</span>');
   }
 
-  // クイズ(a)の採点用正解リスト生成（[ ] 内のみ抽出。旧カッコ互換は廃止）
+  // クイズ(a)採点用：[ ] 内のみ抽出（旧カッコ互換なし）
   function extractAcceptedAnswers(text) {
     const str = text || "";
     const bracketMatches = [...str.matchAll(/[\[［]([^\]］]+)[\]］]/g)];
@@ -330,7 +338,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     return Array.from(candidates);
   }
 
-  // 単体意味の自動連結HTML
   function getCombinedMeaningsHTML(w) {
     const exs = w.examples || [];
     const unique = [];
@@ -352,28 +359,143 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     return copy;
   }
 
-  // 出題リストの選出（苦手優先スイッチ対応）
-  function pickWords(list, limit = list.length) {
-    if (!settings.weakPriority) {
-      return shuffle(list).slice(0, limit);
-    }
-    const weighted = [...list].sort((a, b) => {
-      const scoreA = (a.wrongCount || 0) * 2 - (a.correctCount || 0) * 0.5 + (Math.random() * 1.5);
-      const scoreB = (b.wrongCount || 0) * 2 - (b.correctCount || 0) * 0.5 + (Math.random() * 1.5);
-      return scoreB - scoreA;
+  // 自由番号指定パーサー（例: "1-5, 8, 12-20"）
+  function parseCustomRangeSet(str) {
+    const allowed = new Set();
+    (str || "").split(/[,，、\s]+/).forEach(token => {
+      const t = token.trim();
+      if (!t) return;
+      const rangeMatch = t.match(/^(\d+)\s*[-〜～~]\s*(\d+)$/);
+      if (rangeMatch) {
+        const s = Math.min(Number(rangeMatch[1]), Number(rangeMatch[2]));
+        const e = Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]));
+        for (let n = s; n <= e; n++) allowed.add(n);
+      } else if (/^\d+$/.test(t)) {
+        allowed.add(Number(t));
+      }
     });
-    return shuffle(weighted.slice(0, limit));
+    return allowed;
   }
 
+  // ==========================================
+  // 無料・永続動作のAI記憶定着スコアリング（適応型間隔反復）
+  // ==========================================
+  function evaluateWordPriority(w, now) {
+    const correct = w.correctCount || 0;
+    const wrong = w.wrongCount || 0;
+    const total = correct + wrong;
+    const streak = typeof w.streak === "number" ? w.streak : (correct > 0 && wrong === 0 ? 1 : 0);
+    const last = w.lastStudiedAt || 0;
+    const nextDue = w.nextReviewAt || 0;
+
+    let score = 0;
+    let reason = "AI選出";
+
+    // 1. 未出題（初見）単語の優先発掘
+    if (total === 0) {
+      score += 125;
+      reason = "未出題の単語";
+    } else {
+      // 2. 苦手度（直近誤答・誤答率・累計誤答）
+      const errorRate = wrong / total;
+      if (wrong > 0 && streak === 0) {
+        score += 115;
+        reason = "要復習（直近誤答）";
+      } else if (errorRate >= 0.4) {
+        score += 85;
+        reason = "苦手単語";
+      }
+      score += errorRate * 65 + Math.min(wrong * 10, 50);
+
+      // 3. 忘却曲線・経過時間（最近答えていない単語の救済）
+      if (last > 0) {
+        const hoursSince = Math.max(0, (now - last) / (1000 * 60 * 60));
+        if (nextDue > 0 && now >= nextDue) {
+          const overdueHours = (now - nextDue) / (1000 * 60 * 60);
+          score += 75 + Math.min(overdueHours * 1.5, 45);
+          if (reason === "AI選出") reason = "復習タイミング到来";
+        } else {
+          score += Math.min(hoursSince * 0.9, 45);
+          if (hoursSince >= 48 && reason === "AI選出") reason = "ご無沙汰単語";
+        }
+      } else {
+        score += 60;
+      }
+
+      // 4. 定着済み単語の過剰出題抑制
+      if (streak >= 2 && (!nextDue || now < nextDue)) {
+        score -= Math.min(streak * 24, 95);
+      }
+    }
+
+    // 適度な揺らぎを加えて固定化を防止
+    score += Math.random() * 26;
+    return { score, reason };
+  }
+
+  function selectWordsByAI(list, limit) {
+    if (list.length === 0) return [];
+    const targetCount = Math.min(Math.max(1, limit), list.length);
+
+    if (!settings.weakPriority) {
+      return shuffle(list).slice(0, targetCount).map(w => {
+        w._aiReason = "ランダム抽出";
+        return w;
+      });
+    }
+
+    const now = Date.now();
+    const scored = list.map(w => {
+      const { score, reason } = evaluateWordPriority(w, now);
+      w._aiReason = reason;
+      return { word: w, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, targetCount).map(item => item.word);
+  }
+
+  // 学習結果と間隔反復スケジュールの永続保存
   async function recordResult(wordObj, isCorrect) {
-    const field = isCorrect ? "correctCount" : "wrongCount";
-    const nextVal = (wordObj[field] || 0) + 1;
-    wordObj[field] = nextVal;
+    const now = Date.now();
+    const currentStreak = typeof wordObj.streak === "number"
+      ? wordObj.streak
+      : ((wordObj.correctCount || 0) > 0 && (wordObj.wrongCount || 0) === 0 ? 1 : 0);
+
+    let nextCorrect = wordObj.correctCount || 0;
+    let nextWrong = wordObj.wrongCount || 0;
+    let nextStreak = currentStreak;
+    let nextReviewAt = now;
+
+    if (isCorrect) {
+      nextCorrect += 1;
+      nextStreak = currentStreak + 1;
+      // 間隔反復スケジュール（12時間 → 3日 → 7日 → 14日 → 30日）
+      const intervalHours = [12, 72, 168, 336, 720][Math.min(nextStreak - 1, 4)];
+      nextReviewAt = now + intervalHours * 60 * 60 * 1000;
+    } else {
+      nextWrong += 1;
+      nextStreak = 0;
+      nextReviewAt = now;
+    }
+
+    wordObj.correctCount = nextCorrect;
+    wordObj.wrongCount = nextWrong;
+    wordObj.streak = nextStreak;
+    wordObj.lastStudiedAt = now;
+    wordObj.nextReviewAt = nextReviewAt;
+
     try {
-      await fetch(`${FIREBASE_URL}/kobunData/words/${wordObj.id}/${field}.json`, {
-        method: "PUT",
+      await fetch(`${FIREBASE_URL}/kobunData/words/${wordObj.id}.json`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nextVal)
+        body: JSON.stringify({
+          correctCount: nextCorrect,
+          wrongCount: nextWrong,
+          streak: nextStreak,
+          lastStudiedAt: now,
+          nextReviewAt: nextReviewAt
+        })
       });
     } catch (e) {}
   }
@@ -419,7 +541,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
   }
 
   // ==========================================
-  // 形式 (a) 例文の現代語訳 記述クイズ
+  // 形式 (a) 単語単位の全例文連続記述クイズ（順番固定）
   // ==========================================
   function startModeA() {
     const validWords = poolWords.filter(w => {
@@ -432,21 +554,30 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       return;
     }
 
-    const count = Math.min(settings.countA || 3, validWords.length);
-    let queue = pickWords(validWords, count);
+    const initialCount = Math.min(settings.countA || 3, validWords.length);
+    let queue = selectWordsByAI(validWords, initialCount);
+    let completedWordsCount = 0;
+    let totalGoalWords = queue.length;
     let exIndex = 0;
 
     function renderQuestionA() {
       if (queue.length === 0) return unlockApp();
+
       const currentWord = queue[0];
-      const validExs = currentWord.examples.filter(ex => extractAcceptedAnswers(ex.translation).length > 0);
-      const currentEx = validExs[exIndex];
+      // 登録順を厳守し、シャッフルせずにすべての有効例文を連続出題
+      const orderedExs = currentWord.examples.filter(ex => extractAcceptedAnswers(ex.translation).length > 0);
+      const currentEx = orderedExs[exIndex];
       const acceptedAnswers = extractAcceptedAnswers(currentEx.translation);
+
+      const reasonBadge = currentWord._aiReason
+        ? `<div class="ai-reason-tag">${escapeHTML(currentWord._aiReason)}</div>`
+        : "";
 
       card.innerHTML = `
         ${CLOUD_SVGS}
-        <div class="progress">残り ${queue.length}語（例文 ${exIndex + 1} / ${validExs.length}）</div>
-        <h2 style="font-size:16px; margin:8px 0 14px;">囲み部分の現代語訳を記述せよ</h2>
+        <div class="progress">単語 ${completedWordsCount + 1} / ${totalGoalWords} 語目（例文 ${exIndex + 1} / ${orderedExs.length}）</div>
+        ${reasonBadge}
+        <h2 style="font-size:16px; margin:10px 0 14px;">囲み部分の現代語訳を記述せよ</h2>
         <div class="kobun-box kaisho">${parseKobunQuiz(currentEx.kobun)}</div>
         <input type="text" id="ans-a" placeholder="現代語訳を入力" autocomplete="off">
         <button id="btn-a">回答する</button>
@@ -462,28 +593,41 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
 
         if (acceptedAnswers.includes(userAns)) {
           exIndex++;
-          if (exIndex >= validExs.length) {
+          // この単語に含まれるすべての例文を連続で答えきったら「その単語正解」
+          if (exIndex >= orderedExs.length) {
             recordResult(currentWord, true);
             queue.shift();
+            completedWordsCount++;
             exIndex = 0;
           }
           renderQuestionA();
         } else {
+          // 途中で1つでも間違えたらその単語はやり直し＋別単語を1語追加
           recordResult(currentWord, false);
 
-          const candidates = validWords.filter(w => w.id !== currentWord.id);
-          const penaltyWord = candidates.length > 0
-            ? candidates[Math.floor(Math.random() * candidates.length)]
-            : currentWord;
+          const queuedIds = new Set(queue.map(w => w.id));
+          const unqueuedCandidates = validWords.filter(w => !queuedIds.has(w.id));
+          const fallbackCandidates = validWords.filter(w => w.id !== currentWord.id);
+          const candidatePool = unqueuedCandidates.length > 0 ? unqueuedCandidates : fallbackCandidates;
 
+          let penaltyWord = null;
+          if (candidatePool.length > 0) {
+            penaltyWord = selectWordsByAI(candidatePool, 1)[0];
+            penaltyWord._aiReason = "誤答ペナルティ追加語";
+          } else {
+            penaltyWord = currentWord;
+          }
+
+          currentWord._aiReason = "再挑戦（全例文やり直し）";
           queue.shift();
           queue.push(currentWord);
           queue.push(penaltyWord);
+          totalGoalWords += 1;
           exIndex = 0;
 
           renderExplanationScreen(
             currentWord,
-            "誤答 ・ 追加試練 ＋1語",
+            "誤答 ・ 全例文やり直し ＋ 追加1語",
             "理解した・次の問題へ",
             renderQuestionA
           );
@@ -498,7 +642,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
   }
 
   // ==========================================
-  // 形式 (b) 単語と意味の左右マッチング（分割＆再テスト）
+  // 形式 (b) 単語と意味の左右マッチング（AI抽出＆分割制覇）
   // ==========================================
   function chunkWords(list) {
     const chunks = [];
@@ -515,7 +659,8 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
   }
 
   function startModeB() {
-    let targetWords = pickWords(poolWords, poolWords.length);
+    const count = Math.min(settings.countA || poolWords.length, poolWords.length);
+    let targetWords = selectWordsByAI(poolWords, count);
     let isRetryPhase = false;
 
     function runPhase(wordsForPhase) {
@@ -542,7 +687,9 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         const solvedIds = new Set();
 
         function drawGrid() {
-          const phaseLabel = isRetryPhase ? "【再試練】誤答した単語を制覇せよ" : `第${chunkIdx + 1}陣 / 全${chunks.length}陣（計${wordsForPhase.length}語）`;
+          const phaseLabel = isRetryPhase
+            ? "【再試練】誤答した単語を制覇せよ"
+            : `第${chunkIdx + 1}陣 / 全${chunks.length}陣（抽出 ${wordsForPhase.length}語）`;
           card.innerHTML = `
             ${CLOUD_SVGS}
             <div class="progress">${phaseLabel}</div>
@@ -647,7 +794,11 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       let filtered = [...allWords];
       if (settings.rangeType === "range") {
         filtered = filtered.filter(w => Number(w.number) >= settings.start && Number(w.number) <= settings.end);
+      } else if (settings.rangeType === "custom") {
+        const allowedNums = parseCustomRangeSet(settings.customRange);
+        filtered = filtered.filter(w => allowedNums.has(Number(w.number)));
       }
+
       if (settings.categoryFilter && settings.categoryFilter !== "all") {
         filtered = filtered.filter(w => (w.category || "").trim() === settings.categoryFilter);
       }
