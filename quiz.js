@@ -77,6 +77,17 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       margin-top: 6px;
       position: relative; z-index: 1;
     }
+    .fuzzy-toast {
+      background: #eaf3ec;
+      color: var(--matcha);
+      border: 1px solid #c3dccb;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 6px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      position: relative; z-index: 1;
+    }
     h2 {
       color: var(--ink) !important;
       position: relative; z-index: 1;
@@ -124,6 +135,15 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       padding: 15px !important;
       margin-top: 16px !important;
     }
+    button.override-btn {
+      background: #eef3f8 !important;
+      color: var(--ai) !important;
+      border: 1px solid #c5d5e6 !important;
+      box-shadow: none !important;
+      font-size: 13px !important;
+      padding: 11px !important;
+      margin-top: 10px !important;
+    }
 
     /* 全画面・特大解説ビュー */
     .explain-screen {
@@ -142,9 +162,19 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       border-radius: 20px;
       margin-bottom: 10px;
     }
+    .your-ans-box {
+      background: #f8ecea;
+      border: 1px solid #e6c5c0;
+      color: var(--shu);
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
     .explain-hero-wrap {
-      padding: 8px 0 16px;
-      margin-bottom: 16px;
+      padding: 6px 0 14px;
+      margin-bottom: 14px;
       border-bottom: 1.5px dashed var(--border-kinari);
     }
     .explain-hero-num {
@@ -319,23 +349,153 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="trans-target">【$1】</span>');
   }
 
-  // クイズ(a)採点用：[ ] 内のみ抽出（旧カッコ互換なし）
-  function extractAcceptedAnswers(text) {
-    const str = text || "";
+  // ==========================================
+  // 日本語スマート意味一致判定エンジン（完全無料・API不要）
+  // ==========================================
+  function normalizeJapanesePhrase(raw) {
+    let s = (raw || "").trim();
+    // 記号・空白・括弧類を除去
+    s = s.replace(/[\s　。．、，・･！!？?「」『』（）()]/g, "");
+    // 穴埋めプレースホルダ記号（-, ー, 〜, ～, … など）を統一除去（文頭・文末・中間）
+    s = s.replace(/[-－―ー〜～~…○●□■]/g, "");
+    // カタカナをひらがなへ統一（表記揺れ対策）
+    s = s.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+
+    // 文末の終助詞・断定・詠嘆の揺れを統一（例：「なことだ」「なことよ」「なことだな」「ことである」→「なこと」）
+    const endingPatterns = [
+      /(なこと|のこと|こと)(だな|だよ|だね|だわ|だ|よ|な|ね|わ|ぞ|さ|である|です|らしい|ようだ|みたいだ)$/,
+      /(なもの|のもの|もの)(だな|だよ|だ|よ|な|である|です)$/,
+      /(のだ|んだ|のです|んです|のである)$/,
+      /(ている|てる)$/,
+      /(ていた|てた)$/,
+      /(てしまう|ちゃう)$/,
+      /(てしまった|ちゃった)$/,
+      /(だな|だよ|だね|だわ|である|です|だ|よ|な|ね|わ|ぞ|さ)$/
+    ];
+    for (const pat of endingPatterns) {
+      s = s.replace(pat, "$1");
+    }
+    return s;
+  }
+
+  // 2つの文字列の差分（挿入・削除・置換された文字）が「助詞・活用語尾の揺れ」だけかを判定
+  function isParticleOrInflectionDiffOnly(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+
+    const m = a.length;
+    const n = b.length;
+    if (Math.abs(m - n) > 3) return false;
+
+    // 動的計画法で最短編集操作（一致・挿入・削除・置換）を復元
+    const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(
+          dp[i - 1][j] + 1,      // 削除
+          dp[i][j - 1] + 1,      // 挿入
+          dp[i - 1][j - 1] + cost // 置換
+        );
+      }
+    }
+
+    const dist = dp[m][n];
+    const maxLen = Math.max(m, n);
+    // 編集距離が2以内、かつ全体の35%未満の変更であること
+    if (dist > 2 || dist / maxLen > 0.35) return false;
+
+    // 変更された文字を抽出してチェック（漢字・カタカナの差し替えは即NG）
+    const allowedParticleChars = new Set(["を", "が", "に", "へ", "と", "は", "も", "の", "で", "や", "よ", "だ", "な", "ね", "わ", "さ", "ぞ", "て", "い", "る", "た", "う", "ん"]);
+    let i = m, j = n;
+    const diffChars = [];
+
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
+        i--; j--;
+      } else if (i > 0 && j > 0 && dp[i][j] === dp[i - 1][j - 1] + 1) {
+        // 置換：漢字が含まれていたら意味が違うので即NG
+        diffChars.push(a[i - 1], b[j - 1]);
+        i--; j--;
+      } else if (i > 0 && dp[i][j] === dp[i - 1][j] + 1) {
+        // 削除（助詞の省略など）
+        diffChars.push(a[i - 1]);
+        i--;
+      } else {
+        // 挿入（助詞「を」などの追加）
+        diffChars.push(b[j - 1]);
+        j--;
+      }
+    }
+
+    // 変更されたすべての文字が助詞・活用語尾セットに含まれていればOK
+    return diffChars.length > 0 && diffChars.every(ch => allowedParticleChars.has(ch));
+  }
+
+  function extractBaseCandidates(exObj) {
+    const str = exObj.translation || "";
     const bracketMatches = [...str.matchAll(/[\[［]([^\]］]+)[\]］]/g)];
     const rawTarget = bracketMatches.map(m => m[1]).join("");
-    if (!rawTarget) return [];
-
     const candidates = new Set();
-    rawTarget.split(/[/／]/).forEach(part => {
-      const clean = part.trim().replace(/[。．、，\s]/g, "");
-      if (!clean) return;
-      const kanjiVer = clean.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "$1");
-      const kanaVer = clean.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "$2");
-      candidates.add(kanjiVer);
-      candidates.add(kanaVer);
-    });
+
+    if (rawTarget) {
+      rawTarget.split(/[/／]/).forEach(part => {
+        const clean = part.trim();
+        if (!clean) return;
+        const kanjiVer = clean.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "$1");
+        const kanaVer = clean.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "$2");
+        candidates.add(kanjiVer);
+        candidates.add(kanaVer);
+      });
+    }
+
+    // 学習済み別解（aliases）も候補に追加
+    if (Array.isArray(exObj.aliases)) {
+      exObj.aliases.forEach(a => {
+        if (a && a.trim()) candidates.add(a.trim());
+      });
+    }
+
     return Array.from(candidates);
+  }
+
+  // 回答判定：{ isCorrect: boolean, isFuzzy: boolean }
+  function evaluateAnswerSmart(userRawInput, exObj) {
+    const candidates = extractBaseCandidates(exObj);
+    if (candidates.length === 0) return { isCorrect: false, isFuzzy: false };
+
+    const userCleanExact = (userRawInput || "").trim().replace(/[。．、，\s　]/g, "");
+    const userNorm = normalizeJapanesePhrase(userRawInput);
+    if (!userNorm) return { isCorrect: false, isFuzzy: false };
+
+    // 1. そのまま完全一致チェック
+    for (const cand of candidates) {
+      const candCleanExact = cand.replace(/[。．、，\s　]/g, "");
+      if (userCleanExact === candCleanExact) {
+        return { isCorrect: true, isFuzzy: false };
+      }
+    }
+
+    // 2. 文末・記号正規化一致チェック（「-なことだ」vs「-なことよ」等）
+    for (const cand of candidates) {
+      const candNorm = normalizeJapanesePhrase(cand);
+      if (userNorm === candNorm) {
+        return { isCorrect: true, isFuzzy: true };
+      }
+    }
+
+    // 3. 助詞・活用語尾の柔軟一致チェック（「遠く見なさって」vs「遠くを見なさって」等）
+    for (const cand of candidates) {
+      const candNorm = normalizeJapanesePhrase(cand);
+      if (isParticleOrInflectionDiffOnly(candNorm, userNorm)) {
+        return { isCorrect: true, isFuzzy: true };
+      }
+    }
+
+    return { isCorrect: false, isFuzzy: false };
   }
 
   function getCombinedMeaningsHTML(w) {
@@ -359,7 +519,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     return copy;
   }
 
-  // 自由番号指定パーサー（例: "1-5, 8, 12-20"）
   function parseCustomRangeSet(str) {
     const allowed = new Set();
     (str || "").split(/[,，、\s]+/).forEach(token => {
@@ -377,9 +536,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     return allowed;
   }
 
-  // ==========================================
-  // 無料・永続動作のAI記憶定着スコアリング（適応型間隔反復）
-  // ==========================================
+  // AI記憶定着スコアリング
   function evaluateWordPriority(w, now) {
     const correct = w.correctCount || 0;
     const wrong = w.wrongCount || 0;
@@ -391,12 +548,10 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     let score = 0;
     let reason = "AI選出";
 
-    // 1. 未出題（初見）単語の優先発掘
     if (total === 0) {
       score += 125;
       reason = "未出題の単語";
     } else {
-      // 2. 苦手度（直近誤答・誤答率・累計誤答）
       const errorRate = wrong / total;
       if (wrong > 0 && streak === 0) {
         score += 115;
@@ -407,7 +562,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       }
       score += errorRate * 65 + Math.min(wrong * 10, 50);
 
-      // 3. 忘却曲線・経過時間（最近答えていない単語の救済）
       if (last > 0) {
         const hoursSince = Math.max(0, (now - last) / (1000 * 60 * 60));
         if (nextDue > 0 && now >= nextDue) {
@@ -422,13 +576,11 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         score += 60;
       }
 
-      // 4. 定着済み単語の過剰出題抑制
       if (streak >= 2 && (!nextDue || now < nextDue)) {
         score -= Math.min(streak * 24, 95);
       }
     }
 
-    // 適度な揺らぎを加えて固定化を防止
     score += Math.random() * 26;
     return { score, reason };
   }
@@ -455,9 +607,16 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     return scored.slice(0, targetCount).map(item => item.word);
   }
 
-  // 学習結果と間隔反復スケジュールの永続保存
   async function recordResult(wordObj, isCorrect) {
     const now = Date.now();
+    const prevSnapshot = {
+      correctCount: wordObj.correctCount || 0,
+      wrongCount: wordObj.wrongCount || 0,
+      streak: typeof wordObj.streak === "number" ? wordObj.streak : 0,
+      lastStudiedAt: wordObj.lastStudiedAt || 0,
+      nextReviewAt: wordObj.nextReviewAt || 0
+    };
+
     const currentStreak = typeof wordObj.streak === "number"
       ? wordObj.streak
       : ((wordObj.correctCount || 0) > 0 && (wordObj.wrongCount || 0) === 0 ? 1 : 0);
@@ -470,7 +629,6 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     if (isCorrect) {
       nextCorrect += 1;
       nextStreak = currentStreak + 1;
-      // 間隔反復スケジュール（12時間 → 3日 → 7日 → 14日 → 30日）
       const intervalHours = [12, 72, 168, 336, 720][Math.min(nextStreak - 1, 4)];
       nextReviewAt = now + intervalHours * 60 * 60 * 1000;
     } else {
@@ -498,14 +656,43 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         })
       });
     } catch (e) {}
+
+    return prevSnapshot;
   }
 
-  // 不正解時の全画面・特大解説ビュー
-  function renderExplanationScreen(w, badgeText, buttonLabel, onUnderstand) {
+  // 「実は同じ意味（正解にして別解に記憶）」を実行する関数
+  async function learnAliasAndRevertPenalty(wordObj, exObj, userAnsStr, prevSnapshot) {
+    // 1. 誤答カウントを取り消し、元の状態から「正解」として再記録
+    Object.assign(wordObj, prevSnapshot);
+    await recordResult(wordObj, true);
+
+    // 2. この例文の aliases にユーザーの回答を永続保存
+    const cleanAlias = (userAnsStr || "").trim();
+    if (cleanAlias) {
+      if (!Array.isArray(exObj.aliases)) exObj.aliases = [];
+      if (!exObj.aliases.includes(cleanAlias)) {
+        exObj.aliases.push(cleanAlias);
+        try {
+          await fetch(`${FIREBASE_URL}/kobunData/words/${wordObj.id}/examples.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(wordObj.examples)
+          });
+        } catch (e) {}
+      }
+    }
+  }
+
+  // 不正解時の全画面・特大解説ビュー（別解自己学習オプション付き）
+  function renderExplanationScreen(w, badgeText, buttonLabel, onUnderstand, extraOpt = null) {
     const parsed = parseWordEntry(w.word);
     const cat = (w.category || "").trim();
     const kanjiHTML = parsed.kanjis.length > 0
       ? `<div class="explain-hero-kanji">${parsed.kanjis.map((k, i) => `${i + 1}.${renderRichText(k)}`).join("　")}</div>`
+      : "";
+
+    const userAnsHTML = extraOpt && extraOpt.userAns
+      ? `<div class="your-ans-box">あなたの回答：「${escapeHTML(extraOpt.userAns)}」</div>`
       : "";
 
     const exHTML = (w.examples && w.examples.length > 0)
@@ -518,10 +705,15 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         `).join("")
       : `<div class="explain-ex">登録された例文はありません</div>`;
 
+    const overrideBtnHTML = extraOpt && extraOpt.onOverrideAsCorrect
+      ? `<button id="btn-override-correct" class="override-btn">実は同じ意味（正解にして別解として記憶）</button>`
+      : "";
+
     card.innerHTML = `
       ${CLOUD_SVGS}
       <div class="explain-screen">
         <div class="explain-badge">${escapeHTML(badgeText)}</div>
+        ${userAnsHTML}
         <div class="explain-hero-wrap">
           <span class="explain-hero-num">第${w.number}番${cat ? ` ・ ${escapeHTML(cat)}` : ""}</span>
           <div class="explain-hero-word kaisho">${renderRichText(parsed.head)}</div>
@@ -529,10 +721,14 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
         </div>
         ${exHTML}
         <button id="btn-understand" class="understand-btn">${escapeHTML(buttonLabel)}</button>
+        ${overrideBtnHTML}
       </div>
     `;
     window.scrollTo(0, 0);
     document.getElementById("btn-understand").onclick = onUnderstand;
+    if (extraOpt && extraOpt.onOverrideAsCorrect) {
+      document.getElementById("btn-override-correct").onclick = extraOpt.onOverrideAsCorrect;
+    }
   }
 
   function unlockApp() {
@@ -541,12 +737,12 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
   }
 
   // ==========================================
-  // 形式 (a) 単語単位の全例文連続記述クイズ（順番固定）
+  // 形式 (a) 単語単位の全例文連続記述クイズ（AI柔軟採点＆自己学習）
   // ==========================================
   function startModeA() {
     const validWords = poolWords.filter(w => {
       if (!w.examples || w.examples.length === 0) return false;
-      return w.examples.some(ex => extractAcceptedAnswers(ex.translation).length > 0);
+      return w.examples.some(ex => extractBaseCandidates(ex).length > 0);
     });
 
     if (validWords.length === 0) {
@@ -559,22 +755,26 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
     let completedWordsCount = 0;
     let totalGoalWords = queue.length;
     let exIndex = 0;
+    let fuzzyNotice = "";
 
     function renderQuestionA() {
       if (queue.length === 0) return unlockApp();
 
       const currentWord = queue[0];
-      // 登録順を厳守し、シャッフルせずにすべての有効例文を連続出題
-      const orderedExs = currentWord.examples.filter(ex => extractAcceptedAnswers(ex.translation).length > 0);
+      const orderedExs = currentWord.examples.filter(ex => extractBaseCandidates(ex).length > 0);
       const currentEx = orderedExs[exIndex];
-      const acceptedAnswers = extractAcceptedAnswers(currentEx.translation);
 
       const reasonBadge = currentWord._aiReason
         ? `<div class="ai-reason-tag">${escapeHTML(currentWord._aiReason)}</div>`
         : "";
+      const fuzzyBanner = fuzzyNotice
+        ? `<div class="fuzzy-toast">${escapeHTML(fuzzyNotice)}</div>`
+        : "";
+      fuzzyNotice = "";
 
       card.innerHTML = `
         ${CLOUD_SVGS}
+        ${fuzzyBanner}
         <div class="progress">単語 ${completedWordsCount + 1} / ${totalGoalWords} 語目（例文 ${exIndex + 1} / ${orderedExs.length}）</div>
         ${reasonBadge}
         <h2 style="font-size:16px; margin:10px 0 14px;">囲み部分の現代語訳を記述せよ</h2>
@@ -587,13 +787,17 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
       const btnEl = document.getElementById("btn-a");
       inputEl.focus();
 
-      function checkA() {
-        const userAns = inputEl.value.trim().replace(/[。．、，\s]/g, "");
-        if (!userAns) return;
+      async function checkA() {
+        const rawInput = inputEl.value.trim();
+        if (!rawInput) return;
 
-        if (acceptedAnswers.includes(userAns)) {
+        const judge = evaluateAnswerSmart(rawInput, currentEx);
+
+        if (judge.isCorrect) {
+          if (judge.isFuzzy) {
+            fuzzyNotice = `表記揺れを許容して正解！（入力：${rawInput}）`;
+          }
           exIndex++;
-          // この単語に含まれるすべての例文を連続で答えきったら「その単語正解」
           if (exIndex >= orderedExs.length) {
             recordResult(currentWord, true);
             queue.shift();
@@ -602,8 +806,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
           }
           renderQuestionA();
         } else {
-          // 途中で1つでも間違えたらその単語はやり直し＋別単語を1語追加
-          recordResult(currentWord, false);
+          const prevSnapshot = await recordResult(currentWord, false);
 
           const queuedIds = new Set(queue.map(w => w.id));
           const unqueuedCandidates = validWords.filter(w => !queuedIds.has(w.id));
@@ -618,6 +821,7 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
             penaltyWord = currentWord;
           }
 
+          const failedExIndex = exIndex;
           currentWord._aiReason = "再挑戦（全例文やり直し）";
           queue.shift();
           queue.push(currentWord);
@@ -629,7 +833,31 @@ const FIREBASE_URL = "https://appgatedatabase-default-rtdb.asia-southeast1.fireb
             currentWord,
             "誤答 ・ 全例文やり直し ＋ 追加1語",
             "理解した・次の問題へ",
-            renderQuestionA
+            renderQuestionA,
+            {
+              userAns: rawInput,
+              onOverrideAsCorrect: async () => {
+                // ペナルティで追加した2語（やり直し分＋追加1語）を取り消し
+                queue.pop();
+                queue.pop();
+                totalGoalWords -= 1;
+
+                // 別解として記憶＆成績を正解扱いに修正
+                await learnAliasAndRevertPenalty(currentWord, currentEx, rawInput, prevSnapshot);
+
+                // 次の例文、または次の単語へ進める
+                const nextExIdx = failedExIndex + 1;
+                if (nextExIdx < orderedExs.length) {
+                  queue.unshift(currentWord);
+                  exIndex = nextExIdx;
+                } else {
+                  completedWordsCount++;
+                  exIndex = 0;
+                }
+                fuzzyNotice = `「${rawInput}」を別解として記憶しました！`;
+                renderQuestionA();
+              }
+            }
           );
         }
       }
