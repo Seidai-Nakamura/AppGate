@@ -81,7 +81,7 @@
     input, select {
       width: 100%; padding: 11px 12px; border-radius: 10px;
       border: 1px solid #cfc4ae; background: #fbf9f4;
-      color: var(--ink); font-size: 15px; outline: none;
+      color: var(--ink); font-size: 14.5px; outline: none;
       font-family: inherit;
     }
     input:focus, select:focus { border-color: var(--ai); background: #fff; }
@@ -111,7 +111,7 @@
     .mini-edit { background: #eef3f8; color: var(--ai); border: 1px solid #cddae8; }
     .mini-move { background: #f3ede0; color: var(--ink-sub); border: 1px solid #dcd2be; }
     .mini-del { background: #f8e8e6; color: var(--shu); border: 1px solid #ebd0cd; }
-    .hint { font-size: 11.5px; color: var(--ink-sub); margin-top: 5px; line-height: 1.5; }
+    .hint { font-size: 11.5px; color: var(--ink-sub); margin-top: 5px; line-height: 1.55; }
 
     /* 品詞ワンタップチップ */
     .pos-chips {
@@ -124,7 +124,7 @@
     }
     .pos-chip:active { background: var(--ai); color: #fff; }
 
-    /* 品詞フィルターバー（図鑑＆弱点番付共通） */
+    /* 品詞フィルターバー */
     .filter-bar {
       display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px;
       margin-bottom: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none;
@@ -229,6 +229,14 @@
       font-size: 12px; font-weight: bold; padding: 2px 10px; border-radius: 20px;
       margin-left: 5px;
     }
+    .mastery-seal {
+      display: inline-block; font-size: 11px; font-weight: bold;
+      padding: 2px 8px; border-radius: 12px; margin-left: 5px;
+    }
+    .mastery-new { background: #f3ede0; color: var(--ink-sub); }
+    .mastery-weak { background: #f8e8e6; color: var(--shu); }
+    .mastery-mid { background: #fdf3e4; color: #b85d19; }
+    .mastery-good { background: #eaf3ec; color: var(--matcha); }
     .stat-pill {
       font-size: 11.5px; color: var(--ink-sub); background: #f3ede0;
       padding: 3px 9px; border-radius: 12px;
@@ -257,7 +265,7 @@
       line-height: 1.8;
     }
 
-    /* 例文解説ボックス（[ ] はオレンジ波線＋淡い橙ハイライト、() は通常文字） */
+    /* 例文解説ボックス */
     .ex-card {
       background: #faf6ee; border: 1px solid var(--border-kinari);
       padding: 13px; border-radius: 12px; margin-bottom: 10px;
@@ -350,7 +358,7 @@
       <path d="M15 45 H135 C146 45 152 38 152 30 C152 22 145 16 135 16 C132 16 129 17 127 18 C123 9 113 3 101 3 C87 3 76 12 73 24 C69 22 64 21 59 21 C47 21 37 29 35 39 H15 C9 39 5 42 5 45 Z" fill="#e5dcc8"/>
     </svg>
     <h1 class="kaisho">古文単語 秘伝図鑑</h1>
-    <div class="subtitle">品詞別図鑑・個別再編集・弱点番付</div>
+    <div class="subtitle">AI記憶定着・品詞別図鑑・弱点番付</div>
     <svg class="cloud-svg cloud-right" viewBox="0 0 160 60" fill="none">
       <path d="M10 42 H145 C152 42 156 37 156 32 C156 26 151 22 144 22 C140 22 137 23 135 25 C130 15 119 8 106 8 C91 8 79 18 76 31 C71 29 65 28 59 28 C46 28 36 34 33 42 H10 Z" fill="#e5dcc8"/>
     </svg>
@@ -420,12 +428,14 @@
   <!-- タブ3：出題設定 -->
   <div id="page-settings" class="page">
     <div class="card">
-      <h2>① 出題単語の絞り込み</h2>
-      <label>出題範囲</label>
+      <h2>① 出題範囲と対象単語の絞り込み</h2>
+      <label>番号の範囲指定</label>
       <select id="set-range-type" onchange="toggleRangeInputs()">
         <option value="all">すべての登録単語（all）</option>
-        <option value="range">番号で範囲を指定する（例：1 〜 10）</option>
+        <option value="range">開始〜終了番号で指定（例：1 〜 10）</option>
+        <option value="custom">番号を自由指定（例：1-5, 8, 12-20）</option>
       </select>
+
       <div id="range-inputs" class="row" style="display:none; margin-top:6px;">
         <div>
           <label>開始番号</label>
@@ -437,39 +447,48 @@
         </div>
       </div>
 
+      <div id="custom-range-inputs" style="display:none; margin-top:6px;">
+        <label>出題する単語番号（ハイフンとカンマで自由指定）</label>
+        <input type="text" id="set-custom-range" placeholder="例：1-5, 8, 12-15">
+      </div>
+
       <label>品詞での絞り込み</label>
       <select id="set-category-filter">
         <option value="all">すべての品詞</option>
       </select>
 
-      <label>出題の優先順位</label>
+      <label>単語の抽出アルゴリズム</label>
       <select id="set-weak-priority">
-        <option value="false">完全ランダムに出題</option>
-        <option value="true">苦手単語（誤答が多い単語）を優先して出題</option>
+        <option value="true">AI記憶定着モード（未出題・苦手・ご無沙汰を優先）</option>
+        <option value="false">完全ランダム抽出</option>
       </select>
+      <div class="hint">※AI記憶定着モードでは、未出題の単語・誤答が多い単語・前回の正解から日が経ち忘れかけた単語を自動スコアリングして優先抽出します。</div>
     </div>
 
     <div class="card">
-      <h2>② 出題形式の指定</h2>
+      <h2>② 出題形式と出題単語数の指定</h2>
       <label>クイズ形式</label>
       <select id="set-mode" onchange="toggleModeInputs()">
-        <option value="a">(a) 例文の現代語訳 記述クイズ</option>
+        <option value="a">(a) 例文の現代語訳 記述クイズ（単語の全例文出題）</option>
         <option value="b">(b) 単語と意味の左右マッチング（分割制覇）</option>
       </select>
-      <div id="mode-a-inputs">
-        <label>出題する単語数（x個：1〜10）</label>
-        <input type="number" id="set-count-a" min="1" max="30" value="3">
-        <div class="hint">※クイズ時は現代語訳の周囲や()の注釈を隠し、<strong>[ ]</strong> 内の訳だけを記述させます。1問でも間違えると解説が表示され、ランダムで別単語が1問追加されます。</div>
+
+      <label>出題する古文単語の数（x語）</label>
+      <input type="number" id="set-count-a" min="1" max="50" value="3">
+
+      <div id="mode-a-hint" class="hint">
+        ※範囲から抽出された<strong>x個の古文単語</strong>を1語ずつ出題します。1つの単語に例文が3つある場合、<strong>その3つの例文すべてを登録順（①→②→③）に連続で答えて</strong>初めてその単語が正解となります。途中で1つでも間違えると特大解説が表示され、その単語のやり直し＋別単語が1語追加されます。
       </div>
-      <div id="mode-b-inputs" style="display:none;">
-        <div class="hint" style="margin-top:8px;">※指定範囲の全単語が左に出るまで、3〜4語ずつ数回に分けて出題します。間違えた単語は最後に再集結して再テストになります。</div>
+      <div id="mode-b-hint" class="hint" style="display:none;">
+        ※範囲から抽出された<strong>x個の古文単語</strong>を3〜4語ずつ数回に分けてマッチング出題します（未出題・苦手・ご無沙汰の単語が優先抽出されます）。間違えた単語は最後に再集結して再テストになります。
       </div>
+
       <button class="ai-btn" onclick="saveSettings()">この出題設定をロック画面へ反映する</button>
     </div>
 
     <div class="card">
       <h2>データ保護（バックアップ・復元）</h2>
-      <div class="hint">登録した全単語データをJSONファイルとして保存・復元できます。</div>
+      <div class="hint">登録した全単語データをJSONファイルとして端末に保存・復元できます。</div>
       <div class="row" style="margin-top:10px;">
         <button class="secondary" onclick="exportBackup()" style="margin:0;">バックアップ保存</button>
         <button class="secondary" onclick="document.getElementById('import-file').click()" style="margin:0;">JSONから復元</button>
@@ -482,12 +501,11 @@
   <div id="page-stats" class="page">
     <div class="card">
       <h2>間違えやすい古文単語 番付</h2>
-      <!-- 弱点番付用の品詞フィルターバー -->
       <div class="filter-bar" id="stats-pos-bar"></div>
       <div class="summary-grid" id="stats-summary"></div>
       <div class="hint" style="margin-bottom:12px;">※各単語をタップすると、図鑑の解説ページへ直接ジャンプします。</div>
       <div id="stats-list">データなし</div>
-      <button class="secondary" onclick="resetStats()" style="margin-top:16px;">間違い記録をリセットする</button>
+      <button class="secondary" onclick="resetStats()" style="margin-top:16px;">学習記録・AI定着度をリセットする</button>
     </div>
   </div>
 
@@ -508,8 +526,9 @@
         rangeType: "all",
         start: 1,
         end: 10,
+        customRange: "",
         categoryFilter: "all",
-        weakPriority: false,
+        weakPriority: true,
         mode: "a",
         countA: 3
       }
@@ -552,12 +571,10 @@
         .replace(/'/g, "&#39;");
     }
 
-    // {漢字,よみ} を <ruby>漢字<rt>よみ</rt></ruby> に変換
     function applyRuby(escapedStr) {
       return escapedStr.replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "<ruby>$1<rt>$2</rt></ruby>");
     }
 
-    // 検索用に {漢字,よみ} を「漢字 よみ」へ、ながむ:眺む,詠む を「ながむ 眺む 詠む」へ展開
     function expandForSearch(str) {
       const noRuby = (str || "").replace(/[\{｛]([^\}｝,，]+)[,，]([^\}｝]+)[\}｝]/g, "$1 $2");
       return noRuby.replace(/[:：,，、]/g, " ");
@@ -567,7 +584,6 @@
       return applyRuby(escapeHTML(text));
     }
 
-    // ながむ:眺む,詠む を分解して見出し語と漢字配列を返す
     function parseWordEntry(rawWord) {
       const str = (rawWord || "").trim();
       const idx = str.search(/[:：]/);
@@ -580,7 +596,6 @@
       return { head, kanjis };
     }
 
-    // 見出し語＋下部の番号付き漢字表示HTML
     function renderWordDisplayHTML(rawWord, headClass = "hero-word kaisho", kanjiClass = "hero-kanji-list") {
       const { head, kanjis } = parseWordEntry(rawWord);
       const kanjiHTML = kanjis.length > 0
@@ -589,19 +604,16 @@
       return `<div class="${headClass}">${renderRichText(head)}</div>${kanjiHTML}`;
     }
 
-    // 古文例文のHTML化（[ ] のみを強調、() はただの文字）
     function parseKobun(text) {
       const withRuby = applyRuby(escapeHTML(text));
       return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="target-bracket">$1</span>');
     }
 
-    // 現代語訳のHTML化（[ ] のみを強調、() はただの文字）
     function formatFullTranslation(text) {
       const withRuby = applyRuby(escapeHTML(text));
       return withRuby.replace(/[\[［]([^\]］]+)[\]］]/g, '<span class="trans-target">【$1】</span>');
     }
 
-    // 単体意味の連結HTML化
     function getCombinedMeaningsHTML(w) {
       const exs = w.examples || [];
       const unique = [];
@@ -614,6 +626,28 @@
       }
       if (unique.length === 1) return renderRichText(unique[0]);
       return unique.map((m, i) => `${CIRCLE_NUMS[i] || `(${i+1})`}${renderRichText(m)}`).join("　");
+    }
+
+    // AI記憶定着ステータスバッジ判定
+    function getMasteryInfo(w) {
+      const c = w.correctCount || 0;
+      const wr = w.wrongCount || 0;
+      const streak = typeof w.streak === "number" ? w.streak : (c > 0 && wr === 0 ? 1 : 0);
+      const now = Date.now();
+      const last = w.lastStudiedAt || 0;
+      const daysAgo = last > 0 ? Math.floor((now - last) / (1000 * 60 * 60 * 24)) : null;
+      const agoLabel = daysAgo === null ? "" : (daysAgo === 0 ? "・今日" : `・${daysAgo}日前`);
+
+      if (c === 0 && wr === 0) {
+        return { label: "未出題", cls: "mastery-new" };
+      }
+      if (wr > 0 && streak === 0) {
+        return { label: `要復習${agoLabel}`, cls: "mastery-weak" };
+      }
+      if (streak >= 3 && (!w.nextReviewAt || now < w.nextReviewAt)) {
+        return { label: `定着済${agoLabel}`, cls: "mastery-good" };
+      }
+      return { label: `学習中${agoLabel}`, cls: "mastery-mid" };
     }
 
     function showToast(msg) {
@@ -665,7 +699,6 @@
       renderStats();
     }
 
-    // 品詞フィルターバー描画（図鑑＆弱点番付）
     function renderCategoryBars() {
       const { list, hasUncategorized } = getAllCategories();
 
@@ -705,7 +738,6 @@
       renderStats();
     }
 
-    // 新規作成（重複番号は上書き or 諦めるを選択）
     async function addWord() {
       const num = parseInt(document.getElementById("in-num").value, 10);
       const word = document.getElementById("in-word").value.trim();
@@ -723,10 +755,16 @@
         );
         if (!shouldOverwrite) return;
         targetId = existing.id;
-        db.words[targetId] = { id: targetId, number: num, word, category, examples: [], wrongCount: 0, correctCount: 0 };
+        db.words[targetId] = {
+          id: targetId, number: num, word, category,
+          examples: [], wrongCount: 0, correctCount: 0, streak: 0, lastStudiedAt: 0, nextReviewAt: 0
+        };
       } else {
         targetId = "w_" + Date.now();
-        db.words[targetId] = { id: targetId, number: num, word, category, examples: [], wrongCount: 0, correctCount: 0 };
+        db.words[targetId] = {
+          id: targetId, number: num, word, category,
+          examples: [], wrongCount: 0, correctCount: 0, streak: 0, lastStudiedAt: 0, nextReviewAt: 0
+        };
       }
 
       document.getElementById("in-num").value = num + 1;
@@ -743,7 +781,6 @@
       jumpToWord(targetId, true);
     }
 
-    // 閲覧モード ⇔ 編集モード切り替え
     function enterEditMode(wordId) {
       editingWordId = wordId;
       editingExIndex = null;
@@ -756,7 +793,6 @@
       renderZukan(currentIndex);
     }
 
-    // 単語自体の番号・見出し語・品詞の個別再編集
     async function updateWordMeta(wordId) {
       const newNum = parseInt(document.getElementById(`edit-num-${wordId}`).value, 10);
       const newWord = document.getElementById(`edit-word-${wordId}`).value.trim();
@@ -778,7 +814,6 @@
       await saveDB("単語番号・見出し語・品詞を更新しました", updatedIdx);
     }
 
-    // 例文の個別再編集・順序変更
     function startEditExample(wordId, idx) {
       editingWordId = wordId;
       editingExIndex = idx;
@@ -849,7 +884,6 @@
       await saveDB("単語を削除しました", nextIdx);
     }
 
-    // 横スクロール図鑑の描画
     function renderZukan(targetIdx = currentIndex) {
       const track = document.getElementById("zukan-track");
       const nav = document.getElementById("zukan-nav");
@@ -876,6 +910,7 @@
         const wrong = w.wrongCount || 0;
         const correct = w.correctCount || 0;
         const cat = (w.category || "").trim();
+        const mastery = getMasteryInfo(w);
 
         const exHTML = (w.examples && w.examples.length > 0)
           ? w.examples.map((ex, i) => {
@@ -976,8 +1011,9 @@
                 <div>
                   <span class="num-seal">第${w.number}番</span>
                   ${cat ? `<span class="pos-seal">${escapeHTML(cat)}</span>` : ""}
+                  <span class="mastery-seal ${mastery.cls}">${mastery.label}</span>
                 </div>
-                <span class="stat-pill">正解 ${correct}回 / 誤答 ${wrong}回</span>
+                <span class="stat-pill">正${correct} / 誤${wrong}</span>
               </div>
               <div class="hero-word-wrap">
                 ${renderWordDisplayHTML(w.word, "hero-word kaisho", "hero-kanji-list")}
@@ -1028,7 +1064,6 @@
       updateNavIndicator();
     }
 
-    // 番号指定で直接ジャンプする便利機能
     function promptJumpNumber() {
       const raw = prompt("移動したい単語の「番号」を入力してください：");
       if (!raw) return;
@@ -1039,7 +1074,6 @@
       jumpToWord(targetWord.id, false);
     }
 
-    // 検索機能（見出し語・漢字・品詞・意味・例文・番号のあいまい検索）
     function onSearchInput() {
       const raw = document.getElementById("zukan-search").value.trim();
       const clearBtn = document.getElementById("search-clear-btn");
@@ -1136,14 +1170,15 @@
 
     // 出題設定
     function toggleRangeInputs() {
-      const isRange = document.getElementById("set-range-type").value === "range";
-      document.getElementById("range-inputs").style.display = isRange ? "flex" : "none";
+      const rType = document.getElementById("set-range-type").value;
+      document.getElementById("range-inputs").style.display = rType === "range" ? "flex" : "none";
+      document.getElementById("custom-range-inputs").style.display = rType === "custom" ? "block" : "none";
     }
 
     function toggleModeInputs() {
       const mode = document.getElementById("set-mode").value;
-      document.getElementById("mode-a-inputs").style.display = mode === "a" ? "block" : "none";
-      document.getElementById("mode-b-inputs").style.display = mode === "b" ? "block" : "none";
+      document.getElementById("mode-a-hint").style.display = mode === "a" ? "block" : "none";
+      document.getElementById("mode-b-hint").style.display = mode === "b" ? "block" : "none";
     }
 
     function renderSettingsCategorySelect() {
@@ -1159,8 +1194,9 @@
       document.getElementById("set-range-type").value = db.settings.rangeType || "all";
       document.getElementById("set-start").value = db.settings.start || 1;
       document.getElementById("set-end").value = db.settings.end || 10;
+      document.getElementById("set-custom-range").value = db.settings.customRange || "";
       renderSettingsCategorySelect();
-      document.getElementById("set-weak-priority").value = String(Boolean(db.settings.weakPriority));
+      document.getElementById("set-weak-priority").value = String(db.settings.weakPriority !== false);
       document.getElementById("set-mode").value = db.settings.mode || "a";
       document.getElementById("set-count-a").value = db.settings.countA || 3;
       toggleRangeInputs();
@@ -1168,10 +1204,17 @@
     }
 
     async function saveSettings() {
+      const rType = document.getElementById("set-range-type").value;
+      const customStr = document.getElementById("set-custom-range").value.trim();
+      if (rType === "custom" && !customStr) {
+        return alert("自由指定の番号を入力してください（例：1-5, 8, 12-20）");
+      }
+
       db.settings = {
-        rangeType: document.getElementById("set-range-type").value,
+        rangeType: rType,
         start: parseInt(document.getElementById("set-start").value, 10) || 1,
         end: parseInt(document.getElementById("set-end").value, 10) || 10,
+        customRange: customStr,
         categoryFilter: document.getElementById("set-category-filter").value,
         weakPriority: document.getElementById("set-weak-priority").value === "true",
         mode: document.getElementById("set-mode").value,
@@ -1180,7 +1223,6 @@
       await saveDB("出題設定を反映しました", currentIndex);
     }
 
-    // バックアップ保存＆JSON復元
     function exportBackup() {
       const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1215,7 +1257,6 @@
       event.target.value = "";
     }
 
-    // 弱点番付（品詞別のサマリー＆ランキング）
     function renderStats() {
       const statsEl = document.getElementById("stats-list");
       const summaryEl = document.getElementById("stats-summary");
@@ -1252,6 +1293,7 @@
         const pct = Math.round((wrong / maxWrong) * 100);
         const parsed = parseWordEntry(w.word);
         const cat = (w.category || "").trim();
+        const mastery = getMasteryInfo(w);
         const kanjiText = parsed.kanjis.length > 0 ? `（${parsed.kanjis.map((k, i) => `${i+1}.${k}`).join(" ")}）` : "";
 
         return `
@@ -1262,6 +1304,7 @@
                 <span class="kaisho" style="font-size:18px;">${renderRichText(parsed.head)}</span>
                 <span style="font-size:11.5px; color:var(--ink-sub);">${renderRichText(kanjiText)}</span>
                 ${cat ? `<span class="pos-seal" style="font-size:10.5px; padding:1px 7px;">${escapeHTML(cat)}</span>` : ""}
+                <span class="mastery-seal ${mastery.cls}">${mastery.label}</span>
               </div>
               <span style="color:var(--shu); font-weight:bold; white-space:nowrap;">誤答 ${wrong}回（正答率 ${rate}%）</span>
             </div>
@@ -1273,9 +1316,15 @@
     }
 
     async function resetStats() {
-      if (!confirm("すべての間違い回数・正答率ログを0にリセットしますか？")) return;
-      Object.values(db.words).forEach(w => { w.wrongCount = 0; w.correctCount = 0; });
-      await saveDB("記録をリセットしました", currentIndex);
+      if (!confirm("すべての間違い回数・AI記憶定着ログを0にリセットしますか？")) return;
+      Object.values(db.words).forEach(w => {
+        w.wrongCount = 0;
+        w.correctCount = 0;
+        w.streak = 0;
+        w.lastStudiedAt = 0;
+        w.nextReviewAt = 0;
+      });
+      await saveDB("学習記録をリセットしました", currentIndex);
     }
 
     function switchTab(name) {
